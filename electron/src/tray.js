@@ -2,6 +2,7 @@ const { app, Tray, Menu, dialog, nativeImage } = require('electron')
 const open = require("open")
 const path = require("path")
 const appUpdate = require('vtally/src/lib/AppUpdate').default
+const startup = require('./startup')
 
 const httpPort = (typeof process.env.PORT === "string" && parseInt(process.env.PORT, 10)) || 3000
 const assetsPath = app.isPackaged ? path.join(process.resourcesPath, "assets") : "assets";
@@ -61,6 +62,12 @@ const buildMenu = () => {
         ...(line ? [line] : []),
         ...(canCheck ? [{ label: "Check for updates", click: () => appUpdate.check() }] : []),
         { type: "separator" },
+        ...(startup.supported() ? [{
+            label: 'Start with Windows',
+            type: 'checkbox',
+            checked: startup.startsWithWindows(),
+            click: (item) => { startup.setStartWithWindows(item.checked); buildMenu() },
+        }] : []),
         {
             label: 'Open in Browser',
             toolTip: 'Opens ACC Tally in your default browser',
@@ -78,6 +85,8 @@ const buildMenu = () => {
 app.whenReady().then(() => {
     const icon = nativeImage.createFromPath(path.join(assetsPath, "icon.ico"))
     tray = new Tray(icon)
+    // before the menu, so its "Start with Windows" tick is right on the very first run
+    startup.applyDefault()
     buildMenu()
     appUpdate.on('change', buildMenu)
 })

@@ -209,6 +209,9 @@ io.on('connection', (socket: ServerSideSocket) => {
     new SocketAwareEvent(myEmitter, 'config.changed.dimmer', socket, (socket, dimmer) => {
       socket.emit('config.state.dimmer', dimmer)
     }),
+    new SocketAwareEvent(myEmitter, 'config.changed.lightsOff', socket, (socket, off) => {
+      socket.emit('config.state.lightsOff', off)
+    }),
     new SocketAwareEvent(myEmitter, 'config.changed.mixer', socket, (socket, mixerName) => {
       socket.emit('config.state.mixer', {mixerName, allowedMixers: MixerDriver.getAllowedMixers(myConfiguration.isDev(), myConfiguration.isTest())})
     }),
@@ -228,6 +231,7 @@ io.on('connection', (socket: ServerSideSocket) => {
     socket.emit('config.state.vmix', myConfiguration.getVmixConfiguration().toJson())
     socket.emit('config.state.tallyconfig', myConfiguration.getTallyConfiguration().toJson())
     socket.emit('config.state.dimmer', myConfiguration.getDimmer())
+    socket.emit('config.state.lightsOff', myConfiguration.getLightsOff())
     socket.emit('config.state.setup', myConfiguration.getSetupState())
   })
   socket.on('events.program.unsubscribe', () => {
@@ -455,6 +459,11 @@ io.on('connection', (socket: ServerSideSocket) => {
   socket.on('config.change.dimmer', (dimmer: number) => {
     myConfiguration.setDimmer(dimmer)
     console.info(`Lights dimmed to ${myConfiguration.getDimmer()}%`)
+  })
+  // every light dark (the room used without ACC Tally), or back on; the lights follow with the next state they get
+  socket.on('config.change.lightsOff', (off: boolean) => {
+    myConfiguration.setLightsOff(off === true)
+    console.info(myConfiguration.getLightsOff() ? "All lights switched off" : "All lights switched on again")
   })
   socket.on('config.change.tallyconfig', (conf) => {
     const configuration = new DefaultTallyConfiguration()

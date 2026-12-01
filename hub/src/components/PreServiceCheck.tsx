@@ -8,7 +8,7 @@ import WarningIcon from '@material-ui/icons/Warning'
 import React, { useEffect, useRef, useState } from 'react'
 import { UdpTally } from '../domain/Tally'
 import useChannels from '../hooks/useChannels'
-import { useDimmer } from '../hooks/useConfiguration'
+import { useDimmer, useLightsOff } from '../hooks/useConfiguration'
 import useHubInfo from '../hooks/useHubInfo'
 import useLightHealth from '../hooks/useLightHealth'
 import useMixerInfo, { useMixerProblem } from '../hooks/useMixerInfo'
@@ -68,13 +68,14 @@ function PreServiceCheck({ compact, openSignal, ...buttonProps }: PreServiceChec
   const otherHubs = useOtherHubs()
   const hub = useHubInfo()
   const dimmer = useDimmer()
+  const lightsOff = useLightsOff()
   const lightHealth = useLightHealth()
   const lightHealthList = lightHealth ? Array.from(lightHealth.values()) : undefined
   const [walk, setWalk] = useState<WalkState>({ running: false, current: null, done: [] })
   const cancelled = useRef(false)
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
 
-  const findings = preServiceFindings({ mixerConnected, mixerProblem, tallies, channels, otherHubs, programStamp: hub?.programStamp, dimmer, health: lightHealthList })
+  const findings = preServiceFindings({ mixerConnected, mixerProblem, tallies, channels, otherHubs, programStamp: hub?.programStamp, dimmer, lightsOff, health: lightHealthList })
   const summary = verdict(findings)
   // the lights the walk can flash: on the network and on an input, in the switcher's order
   const walkable = orderTallies(tallies.filter(t => t instanceof UdpTally && t.isConnected() && t.isPatched()), channels)
@@ -109,11 +110,12 @@ function PreServiceCheck({ compact, openSignal, ...buttonProps }: PreServiceChec
 
   // the dock's button is the compact one; there the dialog is dense too
   const dense = !!compact
-  const iconSize = dense ? "small" : "default"
+  const iconSize = dense ? "small" : "medium"
   const statusIcon = (status: FindingStatus) => status === "ok" ? <CheckCircleIcon className={classes.ok} fontSize={iconSize} />
     : status === "warn" ? <WarningIcon className={classes.warn} fontSize={iconSize} /> : <ErrorIcon className={classes.fail} fontSize={iconSize} />
   const severity = summary.status === "ok" ? "success" : summary.status === "warn" ? "warning" : "error"
   const act = (finding: Finding) => {
+    if (finding.action === "lights-on") return <Button size="small" variant="contained" color="primary" className={classes.itemAction} onClick={() => socket.emit('config.change.lightsOff', false)} data-testid="precheck-lights-on">Turn on</Button>
     if (finding.action === "full-brightness") return <Button size="small" variant="outlined" className={classes.itemAction} onClick={() => socket.emit('config.change.dimmer', 100)} data-testid="precheck-full-brightness">Set to full</Button>
     return null
   }

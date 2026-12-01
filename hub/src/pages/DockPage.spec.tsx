@@ -230,3 +230,14 @@ test("a light that needs a look shows a small sign on its row; its menu opens it
   fireEvent.click(screen.getByTestId("dock-health-log"))
   expect(screen.getByTestId("dock-log").textContent).toContain("Cam 2's log")
 })
+
+test("lights switched off are said in the dock's strip, even though dimming is not", () => {
+  open()
+  hubSays()
+  lights(light("Cam 1", "1"), light("Cam 2", "2"))
+  act(() => { server.emitServerEvent('config.state.lightsOff', true) })
+  expect(screen.getByTestId("dock-strip").textContent).toContain("All lights are switched off")
+  expect(screen.getByTestId("dock-strip").getAttribute("data-status")).toBe("fail")
+  act(() => { server.emitServerEvent('config.state.lightsOff', false) })
+  expect(screen.queryByTestId("dock-strip")).toBeNull()
+})

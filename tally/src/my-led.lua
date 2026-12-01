@@ -157,6 +157,10 @@ end
 
 local bright = true
 local dim = false
+-- the blue "still looking" patterns; a light that looked for a hub too long rests dark instead (my-health.lua)
+local waiting = function(pattern, step)
+    if not _G.resting then showFlashPattern(0, 0, 255, 0, 0, 0, pattern, step) end
+end
 --- namespace of everything that makes LEDs blink
 _G.MyLed = {
     -- signal that nothing is being done
@@ -164,16 +168,16 @@ _G.MyLed = {
         showStaticColor(0, 0, 255, 0, 0, 0)
     end,
     waitForWifiConnection = function()
-        showFlashPattern(0, 0, 255, 0, 0, 0, {bright, dim}, 500)
+        waiting({bright, dim}, 500)
     end,
     invalidSettingsFile = function()
         showFlashPattern(0, 0, 255, 0, 0, 0, {bright, dim, bright, dim, bright, dim, dim, dim, dim, dim, dim, dim}, 150)
     end,
     waitForWifiIp = function()
-        showFlashPattern(0, 0, 255, 0, 0, 0, {bright, dim, bright, dim}, 250)
+        waiting({bright, dim, bright, dim}, 250)
     end,
     waitForServerConnection = function()
-        showFlashPattern(0, 0, 255, 0, 0, 0, {bright, dim, bright, dim, dim, dim}, 150)
+        waiting({bright, dim, bright, dim, dim, dim}, 150)
     end,
     -- all other flash patterns are directly sent by the hub
     static = showStaticColor,

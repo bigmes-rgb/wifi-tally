@@ -49,6 +49,7 @@ export interface ServerSentEvents {
     'config.state.tallyconfig': (defaultTallyConfiguration: TallyConfigurationObjectType) => void
     // brightness of every light at once, in percent
     'config.state.dimmer': (dimmer: number) => void
+    'config.state.lightsOff': (off: boolean) => void
     'config.state.mixer': (data: {mixerName: string, allowedMixers: string[]}) => void
     'config.state.setup': (data: SetupStateType) => void
     'hub.info': (info: HubInfoType) => void
@@ -114,6 +115,8 @@ export interface ClientSentEvents {
     'config.change.vmix': (vmixConfiguration: VmixConfigurationSaveType, newMixer?: "vmix") => void
     'config.change.tallyconfig': (configuration: TallyConfigurationObjectType) => void
     'config.change.dimmer': (dimmer: number) => void
+    // every light dark, or back on
+    'config.change.lightsOff': (off: boolean) => void
     'config.change.setup': (completed: boolean) => void
     'hub.info.get': () => void
     'hub.others.get': () => void
