@@ -3,10 +3,14 @@
 local function board(opts)
     opts = opts or {}
     local sent, alarms = {}, {}
+    local shown = {}
     _G.MyTally = {
         isReady = function() return opts.ready ~= false end,
+        isConnected = function() return opts.hub == true end,
         send = function(_, data) table.insert(sent, data) end,
     }
+    _G.MyLed = { static = function(...) table.insert(shown, { ... }) end }
+    _G.resting = nil
     _G.MySettings = { name = function() return "Cam 1" end }
     _G.node = { heap = function() return 23456 end }
     _G.wifi = { sta = { getrssi = function() return opts.rssi end } }
@@ -15,8 +19,8 @@ local function board(opts)
         time = function() return opts.uptime or 3725 end,
         create = function() return { alarm = function(_, ms, kind, fn) table.insert(alarms, { ms = ms, kind = kind, fn = fn }) end } end,
     }
-    local send = dofile("src/my-health.lua")
-    return { sent = sent, alarms = alarms, send = send }
+    local send, rest = dofile("src/my-health.lua")
+    return { sent = sent, alarms = alarms, send = send, rest = rest, shown = shown, opts = opts }
 end
 
 describe("the light's health report", function()
@@ -39,5 +43,37 @@ describe("the light's health report", function()
         local b = board({ ready = false, rssi = -50 })
         b.send()
         assert.are.same({}, b.sent)
+    end)
+end)
+
+describe("a light with no hub", function()
+    it("rests dark after 2 minutes without a word from a hub, and lights again at the first word", function()
+        local b = board({ hub = false })
+        -- 110 s: still looking, still blinking blue
+        for _ = 1, 11 do b.rest() end
+        assert.is_nil(_G.resting)
+        assert.are.same({}, b.shown)
+        -- 120 s: dark
+        b.rest()
+        assert.is_true(_G.resting)
+        assert.are.same({ { 0, 0, 0, 0, 0, 0 } }, b.shown)
+        -- and it stays dark without turning the LEDs off again and again
+        b.rest()
+        assert.are.equal(1, #b.shown)
+        -- a hub answers: no longer resting (the hub's colours light it)
+        b.opts.hub = true
+        b.rest()
+        assert.is_nil(_G.resting)
+        -- and the 2 minutes start over the next time it is alone
+        b.opts.hub = false
+        for _ = 1, 11 do b.rest() end
+        assert.is_nil(_G.resting)
+    end)
+
+    it("checks every 10 seconds, with its report", function()
+        local b = board({ hub = false, rssi = -60 })
+        for _ = 1, 12 do b.alarms[1].fn() end
+        assert.is_true(_G.resting)
+        assert.are.equal(12, #b.sent)
     end)
 end)

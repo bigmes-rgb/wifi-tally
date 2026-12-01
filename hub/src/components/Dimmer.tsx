@@ -1,8 +1,8 @@
-import { Button, ButtonProps, makeStyles, Popover, Tooltip, Typography } from '@material-ui/core'
+import { Button, ButtonProps, Divider, FormControlLabel, makeStyles, Popover, Switch, Tooltip, Typography } from '@material-ui/core'
 import Brightness6Icon from '@material-ui/icons/Brightness6'
 import React, { useEffect, useRef, useState } from 'react'
 import BrightnessSlider from './config/BrightnessSlider'
-import { useDimmer } from '../hooks/useConfiguration'
+import { useDimmer, useLightsOff } from '../hooks/useConfiguration'
 import { socket } from '../hooks/useSocket'
 
 const useStyles = makeStyles(theme => ({
@@ -16,7 +16,15 @@ const useStyles = makeStyles(theme => ({
     color: theme.palette.getContrastText(theme.palette.warning.dark),
     "&:hover": { backgroundColor: theme.palette.warning.main },
   },
+  // switched off is easier still to forget, and it stops the lights in a service: red, and it says OFF
+  off: {
+    backgroundColor: theme.palette.error.dark,
+    color: theme.palette.getContrastText(theme.palette.error.dark),
+    "&:hover": { backgroundColor: theme.palette.error.main },
+  },
   icon: { marginRight: theme.spacing(1) },
+  divider: { margin: theme.spacing(2, 0, 1.5) },
+  offHelp: { marginTop: theme.spacing(0.5) },
   compactValue: { marginLeft: theme.spacing(0.5), fontSize: "0.75rem" },
   popover: { padding: theme.spacing(2), width: 320, maxWidth: "calc(100vw - 16px)" },
   // room for the slider's value bubble above the thumb
@@ -27,12 +35,14 @@ const useStyles = makeStyles(theme => ({
 export const MIN_DIMMER = 10
 
 // One brightness for every light at once, on top of each light's own settings: dim for an evening service,
-// back to full afterwards. Lives in the Tallies page's toolbar (ButtonGroup passes its props through).
+// back to full afterwards. Below it, "All lights off", for when another church uses the room and its cameras
+// without ACC Tally. Lives in the Tallies page's toolbar and the OBS dock (ButtonGroup passes its props through).
 type DimmerProps = ButtonProps & { compact?: boolean }
 
 function Dimmer({ compact, ...buttonProps }: DimmerProps) {
   const classes = useStyles()
   const fromHub = useDimmer()
+  const lightsOff = useLightsOff() === true
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [draft, setDraft] = useState<number | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>()
@@ -51,10 +61,11 @@ function Dimmer({ compact, ...buttonProps }: DimmerProps) {
   }
 
   const { className, ...rest } = buttonProps
+  const label = lightsOff ? (compact ? "OFF" : " Lights off") : compact ? (dimmed ? `${value}%` : null) : ` ${value}%`
   return <>
-    <Tooltip title={dimmed ? `All lights dimmed to ${value}%` : "Brightness of all lights"}>
-      <Button {...rest} className={[className, classes.button, dimmed ? classes.dimmed : ""].join(" ")} onClick={e => setAnchor(e.currentTarget)} data-testid="dimmer" data-dimmed={dimmed}>
-        <Brightness6Icon className={compact ? undefined : classes.icon} fontSize="small" />{compact ? (dimmed ? <span className={classes.compactValue}>{value}%</span> : null) : ` ${value}%`}
+    <Tooltip title={lightsOff ? "All lights are switched off" : dimmed ? `All lights dimmed to ${value}%` : "Brightness of all lights"}>
+      <Button {...rest} className={[className, classes.button, lightsOff ? classes.off : dimmed ? classes.dimmed : ""].join(" ")} onClick={e => setAnchor(e.currentTarget)} data-testid="dimmer" data-dimmed={dimmed} data-off={lightsOff}>
+        <Brightness6Icon className={compact ? undefined : classes.icon} fontSize="small" />{compact ? (label ? <span className={classes.compactValue}>{label}</span> : null) : label}
       </Button>
     </Tooltip>
     <Popover open={!!anchor} anchorEl={anchor} onClose={() => setAnchor(null)} anchorOrigin={{ vertical: "bottom", horizontal: "left" }} classes={{ paper: classes.popover }}>
@@ -68,6 +79,13 @@ function Dimmer({ compact, ...buttonProps }: DimmerProps) {
       <div className={classes.actions}>
         <Button size="small" color="primary" disabled={!dimmed} onClick={() => change(100)} data-testid="dimmer-full">Full brightness</Button>
       </div>
+      <Divider className={classes.divider} />
+      <FormControlLabel
+        control={<Switch checked={lightsOff} onChange={e => socket.emit('config.change.lightsOff', e.target.checked)} color="secondary" inputProps={{ "data-testid": "lights-off" } as any} />}
+        label={<Typography variant="subtitle2">All lights off</Typography>} />
+      <Typography variant="body2" color="textSecondary" className={classes.offHelp}>
+        For when the room is used without ACC Tally: every light goes dark until you switch them on again. Flashing a light still works. The pre-service check reminds you before the next service.
+      </Typography>
     </Popover>
   </>
 }

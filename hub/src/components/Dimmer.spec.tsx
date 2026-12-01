@@ -35,3 +35,19 @@ test("shows the hub's brightness, turns amber when dimmed, and sends a change on
   act(() => { jest.advanceTimersByTime(200) })
   expect(sent).toEqual([100])
 })
+
+test("All lights off: a switch below the slider; the button turns red and says OFF in the dock", () => {
+  const sent: boolean[] = []
+  server.onServerEvent('config.change.lightsOff', (v: boolean) => sent.push(v))
+  render(<Dimmer compact />)
+  act(() => {
+    server.emitServerEvent('config.state.dimmer', 100)
+    server.emitServerEvent('config.state.lightsOff', false)
+  })
+  fireEvent.click(screen.getByTestId("dimmer"))
+  fireEvent.click(screen.getByTestId("lights-off"))
+  expect(sent).toEqual([true])
+  act(() => { server.emitServerEvent('config.state.lightsOff', true) })
+  expect(screen.getByTestId("dimmer").getAttribute("data-off")).toBe("true")
+  expect(screen.getByTestId("dimmer").textContent).toContain("OFF")
+})

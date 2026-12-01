@@ -22,10 +22,15 @@ class ConfigTracker extends EventEmitter{
     defaultTallyConfiguration?: DefaultTallyConfiguration
     setupState?: SetupStateType
     dimmer?: number
+    lightsOff?: boolean
 
     constructor(socket: ClientSideSocket, socketEventEmitter: EventEmitter) {
         super()
 
+        socket.on('config.state.lightsOff', (off) => {
+            this.lightsOff = off
+            this.emit('lightsOff', off)
+        })
         socket.on('config.state.dimmer', (dimmer) => {
             this.dimmer = dimmer
             this.emit('dimmer', dimmer)

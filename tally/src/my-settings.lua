@@ -176,7 +176,7 @@ if file.exists(fileName) then
                             if isIpAddress(v) then
                                 hubIp = v
                             else
-                                MyLog.warning("hub.ip \"" .. v .. "\" is not an IP address. Finding the hub by broadcast instead.")
+                                MyLog.warning("hub.ip \"" .. v .. "\" is not an IP address. Using broadcast.")
                             end
                         end
                     elseif k == "hub.port" then
@@ -197,7 +197,7 @@ if file.exists(fileName) then
                     elseif k == "stage.ws2812" then
                         stageWs2812Lights, stageWs2812Type = parseWs2812(k, v, stageWs2812Lights, stageWs2812Type)
                     else
-                        MyLog.warning("Unknown key " .. k .. " in configuration file. Did you mistype it?")
+                        MyLog.warning("Unknown setting " .. k .. ". Mistyped?")
                     end
                 end
             else

@@ -275,6 +275,27 @@ describe("Led", function()
             assert.is_same(0, _G.pinByTime:get(pinOnBoard, 1000))
         end)
     end)
+    insulate("a resting light (my-health.lua)", function()
+        require "spec.nodemcu-mock"
+        require "src.my-settings"
+        MySettings.operatorNumberOfWs2812Lights = function() return 1 end -- mock
+        MySettings.stageNumberOfWs2812Lights = function() return 1 end -- mock
+
+        require "src.my-led"
+        _G.MyLed.static(0, 0, 0, 0, 0, 0)
+        _G.resting = true
+        _G.MyLed.waitForServerConnection()
+        _G.MyLed.waitForWifiConnection()
+        _G.MyLed.waitForWifiIp()
+        _G.resting = nil
+
+        it("stays dark: no blue looking-for-the-hub pattern at the camera operator", function()
+            for time=0,3000,100 do
+                assert.is_same(1, _G.pinByTime:get(pinOpB, time), time .. "s")
+            end
+        end)
+    end)
+
     insulate("waitForServerConnection()", function()
         require "spec.nodemcu-mock"
         require "src.my-settings"

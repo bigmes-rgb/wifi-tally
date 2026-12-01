@@ -22,7 +22,7 @@ import PreServiceCheck, { WALK_FLASH_MS } from '../components/PreServiceCheck'
 import Channel from '../domain/Channel'
 import { Tally } from '../domain/Tally'
 import useChannels from '../hooks/useChannels'
-import { useDimmer, useSetupConfiguration } from '../hooks/useConfiguration'
+import { useDimmer, useLightsOff, useSetupConfiguration } from '../hooks/useConfiguration'
 import useHubInfo from '../hooks/useHubInfo'
 import useMixerInfo, { useMixerProblem } from '../hooks/useMixerInfo'
 import useOtherHubs from '../hooks/useOtherHubs'
@@ -145,6 +145,7 @@ const useStyles = makeStyles(theme => ({
     gap: 4,
     alignContent: "start",
   },
+  listOff: { opacity: 0.45 },
   row: {
     display: "flex",
     alignItems: "center",
@@ -234,6 +235,7 @@ function DockPage() {
   const otherHubs = useOtherHubs()
   const hub = useHubInfo()
   const dimmer = useDimmer()
+  const lightsOff = useLightsOff()
   const setupState = useSetupConfiguration()
   const [openCheck, setOpenCheck] = useState(0)
   const [flashing, setFlashing] = useState<string | null>(null)
@@ -248,10 +250,11 @@ function DockPage() {
   useEffect(() => { if (dialogGone) setDialog(null) }, [dialogGone])
 
   const tallies = orderTallies(rawTallies || [], channels)
-  const findings = preServiceFindings({ mixerConnected, mixerProblem, tallies, channels, otherHubs, programStamp: hub?.programStamp, dimmer, health: lightHealthList })
+  const findings = preServiceFindings({ mixerConnected, mixerProblem, tallies, channels, otherHubs, programStamp: hub?.programStamp, dimmer, lightsOff, health: lightHealthList })
   // Dimmed lights are not in the strip: the brightness button already turns amber, and an evening service may be
   // dimmed on purpose all the way through. The pre-service check still lists it.
-  const stripFindings = findings.filter(f => f.id !== "brightness")
+  // (switched off is another matter: that stops the lights, and the strip says so)
+  const stripFindings = findings.filter(f => f.id !== "brightness" || f.status === "fail")
   const summary = verdict(stripFindings)
   const attention = stripFindings.filter(f => f.status !== "ok")
   const worst = stripFindings.find(f => f.status === "fail") || attention[0]
@@ -295,7 +298,8 @@ function DockPage() {
       ? <Typography className={classes.empty} color="textSecondary">ACC Tally is not set up yet. <RouterLink to="/setup" style={{ color: "inherit" }}>Open the setup</RouterLink> on the hub computer.</Typography>
       : tallies.length === 0
         ? <Typography className={classes.empty} color="textSecondary" data-testid="dock-empty">No lights yet. Add them on the hub's Tallies page.</Typography>
-        : <div className={classes.list} data-testid="dock-list">
+        // lights switched off: the rows still follow the switcher, faded, since the lights themselves are dark
+        : <div className={[classes.list, lightsOff ? classes.listOff : ""].join(" ")} data-testid="dock-list" data-off={!!lightsOff}>
           {tallies.map(tally => {
             const state = tileState(tally, programs, previews)
             const tag = tagFor(state)

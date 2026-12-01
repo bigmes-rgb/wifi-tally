@@ -14,10 +14,11 @@ import TallyCreate from '../components/TallyCreate'
 import AddPhoneButton from '../components/AddPhone'
 import { Link as RouterLink, Redirect } from 'react-router-dom'
 import AddIcon from '@material-ui/icons/Add'
-import { useSetupConfiguration } from '../hooks/useConfiguration'
+import { useLightsOff, useSetupConfiguration } from '../hooks/useConfiguration'
 import useOtherHubs from '../hooks/useOtherHubs'
 import useChannels from '../hooks/useChannels'
 import UpdateLights from '../components/UpdateLights'
+import { socket } from '../hooks/useSocket'
 import PreServiceCheck from '../components/PreServiceCheck'
 import Dimmer from '../components/Dimmer'
 import Channel from '../domain/Channel'
@@ -69,6 +70,7 @@ const IndexPage = () => {
   const isHubConnected = useSocketInfo()
   const setupState = useSetupConfiguration()
   const otherHubs = useOtherHubs()
+  const lightsOff = useLightsOff()
   const channels = useChannels()
   const classes = useStyles()
 
@@ -118,6 +120,13 @@ const IndexPage = () => {
           Each light follows the first hub that answers it and talks to that one only. With two hubs running, every
           light shows up on one of them and goes missing on the other, for no reason it can give. Close ACC Tally on
           the other computer and leave only this one running.
+        </Alert>
+      )}
+      { isHubConnected && lightsOff && (
+        <Alert severity="error" className={classes.alert} data-testid="lights-off-banner"
+          action={<Button color="inherit" size="small" onClick={() => socket.emit('config.change.lightsOff', false)} data-testid="lights-off-turn-on">Turn on</Button>}>
+          <AlertTitle>All lights are switched off</AlertTitle>
+          They stay dark, for when the room is used without ACC Tally. Turn them on before the service.
         </Alert>
       )}
       { isHubConnected && <UpdateLights /> }

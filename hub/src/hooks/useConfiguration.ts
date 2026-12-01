@@ -209,3 +209,19 @@ export function useSetupConfiguration() {
 
   return setupState
 }
+
+// every light switched off on purpose (the room used without ACC Tally); undefined until the hub has said
+export function useLightsOff() {
+  const [off, setOff] = useState<boolean|undefined>(configTracker.lightsOff)
+
+  useEffect(() => {
+    const onChange = (value: boolean) => setOff(value)
+    configTracker.on("lightsOff", onChange)
+    setOff(configTracker.lightsOff)
+    return () => {
+      configTracker.off("lightsOff", onChange)
+    }
+  }, [])
+
+  return off
+}

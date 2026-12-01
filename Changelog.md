@@ -3,6 +3,17 @@
 This is the `bigmes-rgb/wifi-tally` fork. Releases are published on this repository's
 [Releases page](https://github.com/bigmes-rgb/wifi-tally/releases) instead of npmjs.com.
 
+* [FEATURE] ACC Tally starts with Windows, so the lights find their hub without anyone opening it. On from the
+  first start of the installed app; "Start with Windows" in the tray menu turns it off.
+* [FEATURE] Lights rest dark instead of blinking blue at the camera operators when nothing is happening:
+  - a light that has not heard from a hub for 2 minutes (ACC Tally closed, or the room used without it) goes dark
+    and keeps looking quietly; a light just switched on still blinks blue for those 2 minutes while it looks. Needs
+    "Update lights" once.
+  - with the switcher gone for 5 minutes (the service is over), the hub darkens the lights until it is back.
+  - "All lights off", under the brightness button, darkens every light at once, for when another church uses the
+    room and its cameras while ACC Tally runs. It stays off across restarts; the button turns red and says OFF,
+    the Tallies page and the OBS dock say so, and the pre-service check fails with a "Turn on" button.
+  Flashing a light to find it works in all three.
 * [FEATURE] Light health: why a light went away, in plain words, with what to do. The hub works it out from what
   the light says when it comes back: "Lost power at 10:42, just as it lit up" (it restarted as if switched on, the
   moment its LEDs lit up), "Lost the Wi-Fi for 15 s: the Wi-Fi signal faded", "Its program crashed and restarted",

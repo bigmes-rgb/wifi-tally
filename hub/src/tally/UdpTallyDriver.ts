@@ -136,6 +136,7 @@ class UdpTallyDriver {
 
     // on air or flashing: its LEDs draw the most current, which is when a weak power supply gives way
     private isLit(tally: UdpTally) {
+        if (this.resting(this.container.lastPrograms) && !tally.isHighlighted()) return false
         const state = CommandCreator.getState(tally, this.container.lastPrograms, this.container.lastPreviews)
         return state === "on-air" || state === "highlight"
     }
@@ -196,9 +197,25 @@ class UdpTallyDriver {
         return true
     }
 
+    // A switcher gone this long (the service is over, or the room is used without it) lets the lights rest dark instead
+    // of blinking blue at the camera operators. The lights rest by themselves too when no hub talks to them at all.
+    static restAfterNoSwitcherMs = 5 * 60 * 1000
+    static readonly DARK = "O000/000/000 S000/000/000"
+    private switcherLostAt: number | null = null
+
+    // dark: switched off on the page, or the switcher gone for a while. A flash still shows, to find a light.
+    resting(programs: ChannelList): boolean {
+        if (this.configuration.getLightsOff()) return true
+        if (programs !== null) { this.switcherLostAt = null; return false }
+        if (this.switcherLostAt === null) this.switcherLostAt = Date.now()
+        return Date.now() - this.switcherLostAt >= UdpTallyDriver.restAfterNoSwitcherMs
+    }
+
     updateTallyState(tally: UdpTally, programs: ChannelList, previews: ChannelList) {
         if(tally.isActive()) {
-            const command = CommandCreator.createStateCommand(tally, programs, previews, this.configuration.getTallyConfiguration(), this.configuration.getDimmer())
+            const command = this.resting(programs) && !tally.isHighlighted()
+                ? UdpTallyDriver.DARK
+                : CommandCreator.createStateCommand(tally, programs, previews, this.configuration.getTallyConfiguration(), this.configuration.getDimmer())
             this.io.send(command, tally.port, tally.address)
         }
     }

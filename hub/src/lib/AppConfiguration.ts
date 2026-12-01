@@ -35,6 +35,8 @@ export class AppConfiguration extends Configuration {
     tallyHighlightTime: number
     // brightness of every light at once, on top of each light's own settings, in percent (10..100)
     dimmer: number
+    // every light dark, for when the room is used without ACC Tally (another church); saved, so a restart keeps it
+    lightsOff: boolean
     tallyKeepAlivesPerSecond: number
     tallyTimeoutDisconnected: number
     tallyTimeoutMissing: number
@@ -58,6 +60,7 @@ export class AppConfiguration extends Configuration {
         this.tallyPort = 7411
         this.tallyHighlightTime = 1000 // ms
         this.dimmer = 100
+        this.lightsOff = false
         this.tallyKeepAlivesPerSecond = 10
         this.tallyTimeoutDisconnected = 30000 // ms
         this.tallyTimeoutMissing = 3000 //ms
@@ -129,6 +132,9 @@ export class AppConfiguration extends Configuration {
         if (typeof data.dimmer === "number") {
             this.setDimmer(data.dimmer)
         }
+        if (typeof data.lightsOff === "boolean") {
+            this.setLightsOff(data.lightsOff)
+        }
         if (typeof data.setupCompleted === "boolean") {
             this.setSetupCompleted(data.setupCompleted)
         }
@@ -153,6 +159,7 @@ export class AppConfiguration extends Configuration {
             vmix: this.vmixConfiguration.toJson(),
             tallyDefaults: this.tallyConfiguration.toJson(),
             dimmer: this.dimmer,
+            lightsOff: this.lightsOff,
             tallies: this.tallies.map(tally => tally.toJsonForSave()),
             channels: this.channels.map(channel => channel.toJson()),
         }
@@ -260,6 +267,17 @@ export class AppConfiguration extends Configuration {
         this.emitter.emit("config.changed.dimmer", this.dimmer)
     }
     static minDimmer = 10
+
+    getLightsOff() {
+        return this.lightsOff
+    }
+
+    setLightsOff(off: boolean) {
+        if (off === this.lightsOff) return
+        this.lightsOff = off
+        this.emitter.emit("config.changed", this)
+        this.emitter.emit("config.changed.lightsOff", this.lightsOff)
+    }
 
     setTallyConfiguration(configuration: DefaultTallyConfiguration) {
         this.tallyConfiguration = configuration.clone()

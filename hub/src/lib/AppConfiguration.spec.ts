@@ -28,6 +28,21 @@ describe("toJson/fromJson", () => {
         otherConfig.fromJson(config.toJson())
         expect(otherConfig.getDimmer()).toBe(60)
     })
+    test('it persists "All lights off", and says when it changes', () => {
+        const emitter = new EventEmitter()
+        const config = new AppConfiguration(emitter)
+        const changes: boolean[] = []
+        emitter.on("config.changed.lightsOff", (off: boolean) => changes.push(off))
+        expect(config.getLightsOff()).toBe(false)
+        config.setLightsOff(true)
+        config.setLightsOff(true) // no change: not announced again
+        expect(changes).toEqual([true])
+
+        // still off after a restart, so the room stays dark until someone turns them on
+        const otherConfig = new AppConfiguration(emitter)
+        otherConfig.fromJson(config.toJson())
+        expect(otherConfig.getLightsOff()).toBe(true)
+    })
     test('it persists whether the setup wizard was completed', () => {
         const emitter = new EventEmitter()
         const config = new AppConfiguration(emitter)

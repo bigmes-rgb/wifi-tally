@@ -83,3 +83,9 @@ test("light health: a light that dropped out lately or runs on a weak signal is 
   const gone = preServiceFindings({ ...good, health: [h("Removed", "problem", "Lost power at 9:00")] })
   expect(gone.find(x => x.id === "health")?.status).toBe("ok")
 })
+
+test("lights switched off fail the check, with a button to turn them on", () => {
+  const f = byId(preServiceFindings({ ...good, lightsOff: true }), "brightness")
+  expect(f).toMatchObject({ status: "fail", title: "All lights are switched off", action: "lights-on" })
+  expect(verdict(preServiceFindings({ ...good, lightsOff: true })).status).toBe("fail")
+})

@@ -15,7 +15,7 @@ export type Finding = {
   title: string
   detail?: string
   // the page offers a one-click fix for this
-  action?: "full-brightness"
+  action?: "full-brightness" | "lights-on"
 }
 
 export type PreServiceInput = {
@@ -26,6 +26,8 @@ export type PreServiceInput = {
   otherHubs: OtherHubType[]
   programStamp?: string
   dimmer?: number
+  // every light switched off on purpose (Dimmer: "All lights off")
+  lightsOff?: boolean
   // each light's health (tally/LightHealth.ts); left out by a hub from before 0.9.37
   health?: LightHealthSummary[]
 }
@@ -97,7 +99,9 @@ export function preServiceFindings(input: PreServiceInput): Finding[] {
     }
   }
 
-  if (input.dimmer !== undefined && input.dimmer < 100) {
+  if (input.lightsOff) {
+    findings.push({ id: "brightness", status: "fail", title: "All lights are switched off", detail: "Switched off for when the room is used without ACC Tally. Turn them on for the service.", action: "lights-on" })
+  } else if (input.dimmer !== undefined && input.dimmer < 100) {
     findings.push({ id: "brightness", status: "warn", title: `Lights dimmed to ${input.dimmer}%`, detail: "Left over from an evening service? Set them back to full.", action: "full-brightness" })
   } else {
     findings.push({ id: "brightness", status: "ok", title: "Lights at full brightness" })
