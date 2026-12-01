@@ -6,10 +6,13 @@ import CommandParser, { InvalidCommandError } from './CommandParser'
 import CommandCreator from './CommandCreator'
 import TallyContainer from './TallyContainer'
 import Log, { Severity } from '../domain/Log'
+import LightHealth from './LightHealth'
 
 // - handles connections with Tallies.
 // - emits signals when tallies connect, go missing or disconnect
 class UdpTallyDriver {
+    // why lights go away (LightHealth.ts); the server sets it
+    health?: LightHealth
     io: dgram.Socket
     container: TallyContainer
     configuration: AppConfiguration
@@ -40,6 +43,10 @@ class UdpTallyDriver {
                     const {tallyName, log} = command
                     this.tallyReported(tallyName, rinfo)
                     this.container.addLog(tallyName, "udp", log)
+                    this.health?.logged(tallyName, log.message)
+                } else if (command.command === "health") {
+                    this.tallyReported(command.tallyName, rinfo)
+                    this.health?.report(command.tallyName, command.uptime, command.heap, command.rssi)
                 } else if (command.command === "wifi-answer") {
                     this.tallyReported(command.tallyName, rinfo)
                     this.container.emitter.emit('tally.wifi', { tallyName: command.tallyName, saved: command.saved })
@@ -56,6 +63,7 @@ class UdpTallyDriver {
                         const { tallyName, newName } = command
                         setTimeout(() => {
                             this.container.rename(tallyName, "udp", newName)
+                            this.health?.rename(tallyName, newName)
                             const at = this.lastTallyReport.get(tallyName)
                             if (at) this.lastTallyReport.set(newName, at)
                             this.lastTallyReport.delete(tallyName)
@@ -85,6 +93,7 @@ class UdpTallyDriver {
         this.timers.push(setInterval(() => {
             const now = new Date()
             this.container.getUdpTallies().forEach(tally => {
+                this.health?.observe(tally.name, this.isLit(tally))
                 const lastTallyReportDate = this.lastTallyReport.get(tally.name)
                 if(!lastTallyReportDate) {
                     tally.state = ConnectionState.DISCONNECTED
@@ -98,6 +107,7 @@ class UdpTallyDriver {
                         }
                     } else if(diff > this.configuration.getTallyTimeoutMissing()) {
                         if(tally.state !== ConnectionState.MISSING) {
+                            this.health?.wentQuiet(tally.name)
                             tally.state = ConnectionState.MISSING
                             this.container.update(tally)
                             this.container.addLog(tally.name, "udp", new Log(new Date(), Severity.STATUS, `Tally got missing. It has not reported for ${diff}ms`))
@@ -124,9 +134,16 @@ class UdpTallyDriver {
         this.io.close()
     }
 
+    // on air or flashing: its LEDs draw the most current, which is when a weak power supply gives way
+    private isLit(tally: UdpTally) {
+        const state = CommandCreator.getState(tally, this.container.lastPrograms, this.container.lastPreviews)
+        return state === "on-air" || state === "highlight"
+    }
+
     private tallyReported(tallyName: string, rinfo: dgram.RemoteInfo, program?: string) {
         this.lastTallyReport.set(tallyName, new Date())
         let tally = this.container.getOrCreate(tallyName, "udp") as UdpTally
+        this.health?.heard(tallyName, this.isLit(tally))
         const oldState = tally.state
         const oldAddress = tally.address
         const oldPort = tally.port

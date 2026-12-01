@@ -200,3 +200,33 @@ test("a phone's menu: rename at once, and remove it even while it is on", () => 
   fireEvent.click(screen.getByTestId("dockmenu-remove"))
   expect(removed).toEqual([["Balcony", "web"]])
 })
+
+test("a light that needs a look shows a small sign on its row; its menu opens its health, with the reason and what to do", () => {
+  open()
+  hubSays()
+  lights(light("Cam 1", "1"), light("Cam 2", "2"))
+  act(() => {
+    server.emitServerEvent('health.state', [
+      { light: "Cam 1", status: "ok", headline: "Running well", incidents: [], lastHour: 0, rssi: -58, signal: "excellent", uptime: 7400, heap: 23000 },
+      { light: "Cam 2", status: "problem", kind: "power", headline: "Lost power at 10:42, just as it lit up", advice: "Use an adapter of at least 2 A.",
+        incidents: [{ light: "Cam 2", at: 0, backAt: 9000, cause: "power", summary: "Lost power at 10:42, just as it lit up", advice: "Use an adapter of at least 2 A.", lit: true, restartReason: "POWER_ON" }],
+        lastHour: 1, uptime: 30, heap: 22000 },
+    ])
+  })
+  expect(screen.queryByTestId("health-badge-Cam 1")).toBeNull()
+  expect(screen.getByTestId("health-badge-Cam 2").getAttribute("data-kind")).toBe("power")
+  // the strip says it, so it is seen without opening anything
+  expect(screen.getByTestId("dock-strip").textContent).toContain("Cam 2: Lost power at 10:42, just as it lit up")
+
+  fireEvent.click(screen.getByTestId("dockmenu-open-Cam 2"))
+  expect(screen.getByTestId("dockmenu-health").textContent).toContain("Lost power")
+  fireEvent.click(screen.getByTestId("dockmenu-health"))
+  const panel = screen.getByTestId("dock-health")
+  expect(panel.textContent).toContain("Cam 2's health")
+  expect(screen.getByTestId("health-advice").textContent).toContain("2 A")
+  // its signal is not known until it runs the program from 0.9.37
+  expect(panel.textContent).toContain("after \"Update lights\"")
+  expect(screen.getAllByTestId("health-incident")[0].getAttribute("data-cause")).toBe("power")
+  fireEvent.click(screen.getByTestId("dock-health-log"))
+  expect(screen.getByTestId("dock-log").textContent).toContain("Cam 2's log")
+})

@@ -61,3 +61,25 @@ test("an input is named as the switcher names it, else by its number", () => {
   expect(channelLabel("7", channels)).toBe("Channel 7")
   expect(channelLabel(undefined, channels)).toBe("no input")
 })
+
+test("light health: a light that dropped out lately or runs on a weak signal is said before the service", () => {
+  const h = (lightName: string, status: "ok" | "watch" | "problem", headline: string, advice?: string) =>
+    ({ light: lightName, status, headline, advice, incidents: [], lastHour: status === "ok" ? 0 : 1 })
+  // no health from the hub (an older one): no line
+  expect(preServiceFindings(good).find(f => f.id === "health")).toBeUndefined()
+
+  const fine = preServiceFindings({ ...good, health: [h("Cam 1", "ok", "Running well")] })
+  expect(fine.find(f => f.id === "health")).toMatchObject({ status: "ok", title: "No light dropped out in the last hour" })
+
+  const one = preServiceFindings({ ...good, health: [h("Cam 1", "problem", "Lost power at 10:42, just as it lit up", "Use an adapter of at least 2 A.")] })
+  expect(one.find(f => f.id === "health")).toMatchObject({ status: "warn", title: "Cam 1: Lost power at 10:42, just as it lit up", detail: "Use an adapter of at least 2 A." })
+
+  const two = preServiceFindings({ ...good, tallies: [light("Cam 1", "1"), light("Cam 2", "2")],
+    health: [h("Cam 1", "watch", "Weak Wi-Fi signal (-81 dBm)"), h("Cam 2", "problem", "Its program crashed at 10:40 and restarted")] })
+  const f = two.find(x => x.id === "health")!
+  expect(f.title).toBe("2 lights need a look")
+  expect(f.detail).toContain("Cam 1: Weak Wi-Fi signal (-81 dBm).")
+  // a light no longer in the list is not counted
+  const gone = preServiceFindings({ ...good, health: [h("Removed", "problem", "Lost power at 9:00")] })
+  expect(gone.find(x => x.id === "health")?.status).toBe("ok")
+})

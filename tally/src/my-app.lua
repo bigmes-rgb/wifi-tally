@@ -47,7 +47,7 @@ end
 fn("booted because of " .. humanReadable .. ", " .. node.heap() .. " bytes of memory free")
 
 if _G.lfsFailed then
-    MyLog.warning("The light program did not load into the flash. Running the one in the files; install it again.")
+    MyLog.warning("Program not in the flash; running its files. Install it again.")
     _G.lfsFailed = nil
 end
 
@@ -57,6 +57,9 @@ for _, thing in pairs({exccause, epc1, epc2, epc3, excvaddr, depc}) do
         MyLog.error(thing)
     end
 end
+
+-- how the light is doing, for the hub's health page (my-health.lua); only from the flash, where it takes no RAM
+if _G.lfsStamp then pcall(require, "my-health") end
 
 -- check that the configuration is fine and start the Wifi
 if not MySettings.isValid() then

@@ -6,6 +6,8 @@ import DeleteIcon from '@material-ui/icons/Delete'
 import EditIcon from '@material-ui/icons/Edit'
 import HighlightIcon from '@material-ui/icons/Highlight'
 import InputIcon from '@material-ui/icons/Input'
+import NetworkCheckIcon from '@material-ui/icons/NetworkCheck'
+import type { LightHealthSummary } from '../../tally/LightHealth'
 import SubjectIcon from '@material-ui/icons/Subject'
 import TuneIcon from '@material-ui/icons/Tune'
 import React, { useEffect, useState } from 'react'
@@ -43,13 +45,15 @@ type DockTallyMenuProps = {
   anchor: DockMenuAnchor
   onClose: () => void
   onFlash: (tally: Tally) => void
-  onOpen: (kind: "rename" | "settings" | "log", tally: Tally) => void
+  onOpen: (kind: "rename" | "settings" | "log" | "health", tally: Tally) => void
+  // a light's health (not a phone's): why it went away, its signal
+  health?: LightHealthSummary
 }
 
 // One light's menu in the OBS dock, from its ⋮ or a right-click: flash it, move it to another input, rename it,
 // its settings and its log, and remove it once it is off the network. Adding lights stays on the full page. The
 // input list opens in place of the menu rather than beside it, which a narrow dock has no room for.
-function DockTallyMenu({ tally, state, channels, anchor, onClose, onFlash, onOpen }: DockTallyMenuProps) {
+function DockTallyMenu({ tally, state, channels, anchor, onClose, onFlash, onOpen, health }: DockTallyMenuProps) {
   const classes = useStyles()
   const [page, setPage] = useState<"main" | "input">("main")
   useEffect(() => { setPage("main") }, [tally.name, anchor])
@@ -89,6 +93,10 @@ function DockTallyMenu({ tally, state, channels, anchor, onClose, onFlash, onOpe
     <MenuItem key="settings" dense className={classes.item} onClick={then(() => onOpen("settings", tally))} data-testid="dockmenu-settings">
       <ListItemIcon className={classes.icon}><TuneIcon /></ListItemIcon>
       <ListItemText className={classes.text} primary="Settings…" />
+    </MenuItem>,
+    isLight && <MenuItem key="health" dense className={classes.item} onClick={then(() => onOpen("health", tally))} data-testid="dockmenu-health">
+      <ListItemIcon className={classes.icon}><NetworkCheckIcon /></ListItemIcon>
+      <ListItemText className={classes.text} primary="Health…" secondary={health ? health.headline : "Why it went away, its Wi-Fi signal"} secondaryTypographyProps={secondary} />
     </MenuItem>,
     <MenuItem key="log" dense className={classes.item} onClick={then(() => onOpen("log", tally))} data-testid="dockmenu-log">
       <ListItemIcon className={classes.icon}><SubjectIcon /></ListItemIcon>

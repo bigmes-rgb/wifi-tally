@@ -39,6 +39,7 @@ import { getHubInfo, listLanAddresses, OtherHubType } from './lib/HubInfo'
 import { hubAddressFor, updatePlan } from './lib/LightUpdates'
 import { serveLightProgram } from './tally/LightProgramRoute'
 import appUpdate from './lib/AppUpdate'
+import LightHealth from './tally/LightHealth'
 import { pageClosedLine, pageOpenedLine, pagePath } from './lib/PageLog'
 
 const argv = yargs.argv
@@ -68,6 +69,10 @@ if (myConfiguration.isTest()) {
 
 const myTallyContainer = new TallyContainer(myConfiguration, myEmitter)
 const myUdpTallyDriver = new UdpTallyDriver(myConfiguration, myTallyContainer)
+// why lights go away: power, Wi-Fi, a crash (tally/LightHealth.ts)
+const myLightHealth = new LightHealth()
+myUdpTallyDriver.health = myLightHealth
+const lightHealthNow = () => myLightHealth.all(myTallyContainer.getUdpTallies().map(t => t.name))
 // a second ACC Tally on the network makes lights go missing on one of the two; every page says so
 const myHubBeacon = new HubBeacon()
 myHubBeacon.on('change', (others: OtherHubType[]) => {
@@ -120,6 +125,12 @@ myEmitter.on('program.changed', ({programs, previews}) => {
 // socket.io server
 // the desktop app's update status goes to every page as it changes
 appUpdate.on('change', state => io.emit('app.update', state))
+// the lights' health goes to every page when it changes, at most twice a second
+let healthTimer: ReturnType<typeof setTimeout> | null = null
+myLightHealth.on('change', () => {
+  if (healthTimer) return
+  healthTimer = setTimeout(() => { healthTimer = null; io.emit('health.state', lightHealthNow()) }, 500)
+})
 
 io.on('connection', (socket: ServerSideSocket) => {
   (socket as socketIo.Socket).setMaxListeners(99)
@@ -250,7 +261,7 @@ io.on('connection', (socket: ServerSideSocket) => {
   })
   socket.on('tally.remove', (tallyName, tallyType) => {
     if (tallyType === "web") myWebTallyDriver.remove(tallyName)
-    else myTallyContainer.remove(tallyName, tallyType)
+    else { myTallyContainer.remove(tallyName, tallyType); myLightHealth.forget(tallyName) }
   })
   socket.on('tally.create', (tallyName, channelId) => {
     myWebTallyDriver.create(tallyName, channelId)
@@ -287,6 +298,7 @@ io.on('connection', (socket: ServerSideSocket) => {
       const tally = myTallyContainer.get(name, "udp") as UdpTally | undefined
       const hubAddress = hubAddressFor(tally?.address, addresses)
       if (!hubAddress || !programStamp) return false
+      myLightHealth.expectRestart(name, "a new program")
       return myUdpTallyDriver.sendUpdate(name, hubAddress, myConfiguration.getHttpPort(), programStamp)
     })
     console.info(`Update lights: told ${sentTo.length > 0 ? sentTo.join(", ") : "no light"} to fetch program ${programStamp}` + (plan.needUsb.length > 0 ? `; ${plan.needUsb.join(", ")} need "Install now" over USB once` : ""))
@@ -322,6 +334,7 @@ io.on('connection', (socket: ServerSideSocket) => {
       return
     }
     console.info(`[tally] "${tallyName}" is being renamed to "${newName}"`)
+    myLightHealth.expectRestart(tallyName, "renamed")
     socket.emit('tally.rename.result', { tallyName, newName, outcome: "sent" })
   })
   socket.on('tally.settings', (tallyName, tallyType, settings) => {
@@ -453,6 +466,12 @@ io.on('connection', (socket: ServerSideSocket) => {
     myConfiguration.setSetupCompleted(completed === true)
   })
   socket.on('hub.others.get', () => socket.emit('hub.others', myHubBeacon.list()))
+  socket.on('health.get', () => socket.emit('health.state', lightHealthNow()))
+  // the USB tools restart the board they talk to: such a restart is no power problem
+  ;(socket as any).use((packet: any[], next: () => void) => {
+    if (typeof packet[0] === "string" && packet[0].startsWith("flasher.")) myLightHealth.usbActivity()
+    next()
+  })
   // said on every connection, so a page that reconnects after the hub restarted into a new version hears it
   socket.emit('app.update', appUpdate.get())
   socket.on('app.update.get', () => socket.emit('app.update', appUpdate.get()))

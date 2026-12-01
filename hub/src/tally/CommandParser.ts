@@ -37,7 +37,16 @@ export type UpdateAnswerCommand = {
   outcome: "saved" | "failed" | "done" // saved: fetched, restarting into it; done: already runs it
 }
 
-export type TallySentCommand = TallyHoCommand | LogCommand | WifiAnswerCommand | NameAnswerCommand | UpdateAnswerCommand
+// how a light is doing, every 10 s (see tally/src/my-health.lua): rssi 0 means it has no Wi-Fi signal to tell
+export type HealthCommand = {
+  command: "health"
+  tallyName: string
+  uptime: number // seconds since it started
+  heap: number // bytes of free memory
+  rssi: number // dBm
+}
+
+export type TallySentCommand = TallyHoCommand | LogCommand | WifiAnswerCommand | NameAnswerCommand | UpdateAnswerCommand | HealthCommand
 
 export class InvalidCommandError extends Error {
   constructor(...args) {
@@ -51,6 +60,10 @@ class TallyCommandParser {
   parse(msg: string): TallySentCommand {
     if (msg.startsWith("tally-ho ")) {
         return this.parseTallyHo(msg)
+    } else if (msg.startsWith("health ")) {
+        const result = msg.match(/^health "([^"]+)" (\d+) (\d+) (-?\d+)$/)
+        if (result === null) { throw new InvalidCommandError(msg) }
+        return { command: "health", tallyName: result[1], uptime: Number(result[2]), heap: Number(result[3]), rssi: Number(result[4]) }
     } else if (msg.startsWith("log ")) {
         return this.parseLog(msg)
     } else if (msg.startsWith("wifi-saved ") || msg.startsWith("wifi-failed ")) {

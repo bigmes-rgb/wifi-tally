@@ -1,0 +1,284 @@
+import { EventEmitter } from 'events'
+
+// Why a light went away, worked out from what the hub saw and what the light said after it came back:
+// - its boot line (tally/src/my-app.lua): "booted because of POWER_ON, …" means it restarted; the reason says whether
+//   its power dropped, its program crashed, or it was asked to restart
+// - its Wi-Fi line (tally/src/my-wifi.lua): "Got disconnected from …. Reason BEACON_TIMEOUT" means it lost the Wi-Fi
+// - its health report every 10 s (tally/src/my-health.lua, from 0.9.37): uptime, free memory, Wi-Fi signal
+// - the hub's own view: when it last heard the light, whether the light was lit (on air, flashing) at that moment,
+//   and whether the hub had just asked it to restart (rename, update, new Wi-Fi) or the USB tools were in use.
+// The light cannot measure its supply voltage (the firmware has no ADC module), but a restart "as if switched on"
+// that nobody asked for is what a power dip looks like, the more so when it happens as the LEDs light up.
+
+export type IncidentCause = "power" | "crash" | "wifi" | "network" | "asked" | "away"
+export type HealthStatus = "ok" | "watch" | "problem"
+
+export type Incident = {
+  light: string
+  // last heard, before it went quiet
+  at: number
+  // heard again; undefined while it is still away
+  backAt?: number
+  cause: IncidentCause
+  // one line for a person: what happened, in their words
+  summary: string
+  advice?: string
+  // the clues, kept for the page
+  restartReason?: string
+  wifiReason?: string
+  lit?: boolean
+  asked?: string
+}
+
+export type LightHealthSummary = {
+  light: string
+  status: HealthStatus
+  // what the headline is about, for its icon
+  kind?: IncidentCause | "signal" | "memory"
+  // the one line the dock and the cards show; "Running well" when there is nothing to say
+  headline: string
+  advice?: string
+  rssi?: number
+  signal?: "excellent" | "good" | "fair" | "weak"
+  uptime?: number
+  heap?: number
+  // since the hub started, newest first, at most 20
+  incidents: Incident[]
+  // in the last hour, not counting the restarts the hub asked for nor network blips under 10 s
+  lastHour: number
+}
+
+const MINUTE = 60 * 1000
+const HOUR = 60 * MINUTE
+
+export const signalWords = (rssi?: number): LightHealthSummary["signal"] => {
+  if (rssi === undefined || rssi === 0) return undefined
+  if (rssi >= -60) return "excellent"
+  if (rssi >= -67) return "good"
+  if (rssi >= -75) return "fair"
+  return "weak"
+}
+
+const clock = (t: number) => {
+  const d = new Date(t)
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`
+}
+const seconds = (ms: number) => ms < 90000 ? `${Math.max(1, Math.round(ms / 1000))} s` : `${Math.round(ms / MINUTE)} min`
+
+// the light's Wi-Fi reasons (NodeMCU's wifi.eventmon.reason), in a person's words
+export function wifiWords(reason: string): string {
+  if (reason === "BEACON_TIMEOUT") return "the Wi-Fi signal faded"
+  if (reason === "NO_AP_FOUND") return "it could not find the Wi-Fi"
+  if (reason === "ASSOC_TOOMANY") return "the access point had too many devices"
+  if (/AUTH_FAIL|HANDSHAKE|802_1X|MIC_FAILURE|NOT_AUTHED/.test(reason)) return "the Wi-Fi refused it (password, or a busy access point)"
+  if (/LEAVE|EXPIRE|NOT_ASSOCED/.test(reason)) return "the access point let it go"
+  return `it lost the Wi-Fi (${reason.toLowerCase().replace(/_/g, " ")})`
+}
+
+// one incident, read from its clues
+export function classify(i: Incident, rssi?: number): Pick<Incident, "cause" | "summary" | "advice"> {
+  const when = clock(i.at)
+  const away = i.backAt === undefined
+  const gone = i.backAt !== undefined ? seconds(i.backAt - i.at) : undefined
+  if (i.asked) {
+    return { cause: "asked", summary: `Restarted at ${when}, as asked (${i.asked})` }
+  }
+  if (i.restartReason) {
+    const r = i.restartReason
+    if (r === "SOFTWARE_RESTART" || r.startsWith("loading the program")) {
+      return { cause: "asked", summary: `Restarted at ${when} by its own program (a setting or a new program)` }
+    }
+    if (/WATCHDOG|EXCEPTION/.test(r)) {
+      return { cause: "crash", summary: `Its program crashed at ${when} and restarted`, advice: "Once is no worry. If it repeats, install the light again over USB (Build a light)." }
+    }
+    // POWER_ON, EXTERNAL_RESET, or a number from an older light: it started as if switched on
+    return i.lit
+      ? { cause: "power", summary: `Lost power at ${when}, just as it lit up`, advice: "Its LEDs draw the most current when they light up, and the power gave way. Use an adapter of at least 2 A, a short thick cable that sits firmly, or lower its brightness." }
+      : { cause: "power", summary: `Lost power at ${when} and restarted`, advice: "Check its power: the plug and the cable sit firmly, the adapter gives at least 2 A, a battery pack is not running low." }
+  }
+  if (i.wifiReason) {
+    const faded = i.wifiReason === "BEACON_TIMEOUT"
+    return {
+      cause: "wifi",
+      summary: `Lost the Wi-Fi at ${when}${gone ? ` for ${gone}` : ""}: ${wifiWords(i.wifiReason)}`,
+      advice: faded
+        ? `Move it closer to the access point, or out from behind metal and people${rssi ? ` (its signal: ${rssi} dBm)` : ""}.`
+        : "Look at the access point: is it busy, or set up for this light's network?",
+    }
+  }
+  if (away) {
+    return { cause: "away", summary: `Not heard from since ${when}`, advice: "A light with power shows that it is looking for the hub; a dark one has no power." }
+  }
+  return {
+    cause: "network",
+    summary: `Its messages did not arrive for ${gone} at ${when}`,
+    advice: "It kept running and kept its Wi-Fi, so the network was busy or patchy. If several lights do this at once, look at the access point.",
+  }
+}
+
+type Light = {
+  lastHeard?: number
+  lastLitAt?: number
+  rssi?: number
+  uptime?: number
+  heap?: number
+  expect?: { why: string, until: number }
+  incidents: Incident[]
+}
+
+// Emits 'change' when something about a light's health changed.
+export default class LightHealth extends EventEmitter {
+  private lights = new Map<string, Light>()
+  private usbUntil = 0
+
+  constructor(private now: () => number = Date.now) {
+    super()
+  }
+
+  private light(name: string): Light {
+    let l = this.lights.get(name)
+    if (!l) { l = { incidents: [] }; this.lights.set(name, l) }
+    return l
+  }
+
+  private open(l: Light) {
+    const i = l.incidents[0]
+    return i && i.backAt === undefined ? i : undefined
+  }
+  // the incident a late clue belongs to: one still open, or one that ended a moment ago
+  private recent(l: Light) {
+    const i = l.incidents[0]
+    return i && (i.backAt === undefined || this.now() - i.backAt < 45000) ? i : undefined
+  }
+
+  private update(name: string, l: Light, i: Incident, log = false) {
+    Object.assign(i, classify(i, l.rssi))
+    if (log) console.info(`[health] ${name}: ${i.summary}.${i.advice ? " " + i.advice : ""}`)
+    this.emit('change')
+  }
+
+  // the light said something (tally-ho, log, answer): it is here. lit: it shows on air or a flash right now.
+  heard(name: string, lit: boolean) {
+    const l = this.light(name)
+    const t = this.now()
+    l.lastHeard = t
+    if (lit) l.lastLitAt = t
+    const i = this.open(l)
+    if (i) {
+      i.backAt = t
+      this.update(name, l, i)
+      // the light says why right after it is back (its buffered boot or Wi-Fi line): the hub's log waits for that,
+      // and writes "its messages did not arrive" only when no such line came
+      const timer = setTimeout(() => { if (!i.restartReason && !i.wifiReason) this.update(name, l, i, true) }, 10000)
+      timer.unref?.()
+    }
+  }
+
+  // every half second for each light: is it lit now? A light that dies the moment it lights up says nothing more.
+  observe(name: string, lit: boolean) {
+    if (lit) this.light(name).lastLitAt = this.now()
+  }
+
+  // the hub has not heard it for a while: it went away
+  wentQuiet(name: string) {
+    const l = this.light(name)
+    if (this.open(l) || l.lastHeard === undefined) return
+    const at = l.lastHeard
+    const asked = l.expect && l.expect.until >= at ? l.expect.why : undefined
+    const lit = l.lastLitAt !== undefined && l.lastLitAt >= at - 3000
+    const i: Incident = { light: name, at, cause: "away", summary: "", lit, asked }
+    l.incidents.unshift(i)
+    l.incidents.splice(20)
+    this.update(name, l, i)
+  }
+
+  // a line from the light's log: its boot line and its Wi-Fi line tell what happened
+  logged(name: string, message: string) {
+    const l = this.light(name)
+    const boot = message.match(/^booted because of ([^,]+),\s*(\d+) bytes/)
+    if (boot) {
+      l.heap = Number(boot[2])
+      const i = this.recent(l)
+      if (i && !i.restartReason) {
+        // a restart the USB tools did (Install now, Watch what the light says) is no power problem
+        i.restartReason = boot[1]
+        if (!i.asked && this.now() < this.usbUntil && /POWER_ON|EXTERNAL_RESET|^\d+$/.test(boot[1])) i.asked = "the USB tools were in use"
+        this.update(name, l, i, true)
+      }
+      return
+    }
+    const wifi = message.match(/^Got disconnected from .*\. Reason (\S+)/)
+    if (wifi) {
+      const i = this.recent(l)
+      if (i && !i.wifiReason) { i.wifiReason = wifi[1]; this.update(name, l, i, true) }
+    }
+  }
+
+  // the light's report every 10 s (my-health.lua): its signal, memory and how long it has run. Whether it restarted
+  // comes from its boot line, which it always sends; the report adds the signal for the page and the advice.
+  report(name: string, uptime: number, heap: number, rssi: number) {
+    const l = this.light(name)
+    l.uptime = uptime
+    l.heap = heap
+    l.rssi = rssi === 0 ? undefined : rssi
+    this.emit('change')
+  }
+
+  // the hub is about to restart this light (rename, update, new Wi-Fi): a restart in the next minutes is no fault
+  expectRestart(name: string, why: string, ms = 3 * MINUTE) {
+    this.light(name).expect = { why, until: this.now() + ms }
+  }
+
+  // someone used the USB tools (they restart the board they talk to)
+  usbActivity(ms = 3 * MINUTE) {
+    this.usbUntil = this.now() + ms
+  }
+
+  forget(name: string) {
+    if (this.lights.delete(name)) this.emit('change')
+  }
+
+  rename(from: string, to: string) {
+    const l = this.lights.get(from)
+    if (!l) return
+    this.lights.delete(from)
+    l.incidents.forEach(i => { i.light = to })
+    this.lights.set(to, l)
+    this.emit('change')
+  }
+
+  summary(name: string): LightHealthSummary {
+    const l = this.light(name)
+    const t = this.now()
+    // a restart the hub asked for is no fault; a network blip of a few seconds stays in the list but raises nothing
+    const faults = l.incidents.filter(i => i.cause !== "asked" && !(i.cause === "network" && i.backAt !== undefined && i.backAt - i.at < 10000))
+    const lastHour = faults.filter(i => t - i.at < HOUR).length
+    const signal = signalWords(l.rssi)
+    const serious = faults.find(i => (i.cause === "power" || i.cause === "crash") && t - i.at < 30 * MINUTE)
+    let status: HealthStatus = "ok"
+    if (lastHour >= 2 || serious) status = "problem"
+    else if (lastHour === 1 || signal === "weak" || (l.heap !== undefined && l.heap < 6000)) status = "watch"
+    const latest = faults.find(i => t - i.at < HOUR)
+    let headline = "Running well"
+    let advice: string | undefined
+    let kind: LightHealthSummary["kind"]
+    if (latest) {
+      headline = lastHour > 1 ? `${latest.summary} (${lastHour} times in the last hour)` : latest.summary
+      advice = latest.advice
+      kind = latest.cause
+    } else if (signal === "weak") {
+      headline = `Weak Wi-Fi signal (${l.rssi} dBm)`
+      advice = "Move it closer to the access point, or out from behind metal and people."
+      kind = "signal"
+    } else if (l.heap !== undefined && l.heap < 6000) {
+      headline = `Low on memory (${l.heap} bytes free)`
+      advice = "Install the light again over USB (Build a light) so its program runs from the flash."
+      kind = "memory"
+    }
+    return { light: name, status, kind, headline, advice, rssi: l.rssi, signal, uptime: l.uptime, heap: l.heap, incidents: l.incidents.slice(), lastHour }
+  }
+
+  all(names: string[]): LightHealthSummary[] {
+    return names.map(n => this.summary(n))
+  }
+}

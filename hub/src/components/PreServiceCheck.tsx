@@ -10,6 +10,7 @@ import { UdpTally } from '../domain/Tally'
 import useChannels from '../hooks/useChannels'
 import { useDimmer } from '../hooks/useConfiguration'
 import useHubInfo from '../hooks/useHubInfo'
+import useLightHealth from '../hooks/useLightHealth'
 import useMixerInfo, { useMixerProblem } from '../hooks/useMixerInfo'
 import useOtherHubs from '../hooks/useOtherHubs'
 import { socket } from '../hooks/useSocket'
@@ -67,11 +68,13 @@ function PreServiceCheck({ compact, openSignal, ...buttonProps }: PreServiceChec
   const otherHubs = useOtherHubs()
   const hub = useHubInfo()
   const dimmer = useDimmer()
+  const lightHealth = useLightHealth()
+  const lightHealthList = lightHealth ? Array.from(lightHealth.values()) : undefined
   const [walk, setWalk] = useState<WalkState>({ running: false, current: null, done: [] })
   const cancelled = useRef(false)
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
 
-  const findings = preServiceFindings({ mixerConnected, mixerProblem, tallies, channels, otherHubs, programStamp: hub?.programStamp, dimmer })
+  const findings = preServiceFindings({ mixerConnected, mixerProblem, tallies, channels, otherHubs, programStamp: hub?.programStamp, dimmer, health: lightHealthList })
   const summary = verdict(findings)
   // the lights the walk can flash: on the network and on an input, in the switcher's order
   const walkable = orderTallies(tallies.filter(t => t instanceof UdpTally && t.isConnected() && t.isPatched()), channels)

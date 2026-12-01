@@ -12,6 +12,9 @@ import { DockVersion } from '../components/AppVersion'
 import AddPhoneButton from '../components/AddPhone'
 import Dimmer from '../components/Dimmer'
 import DockLogDialog from '../components/dock/DockLogDialog'
+import DockHealthDialog from '../components/dock/DockHealthDialog'
+import { HealthBadge } from '../components/health/LightHealthView'
+import useLightHealth from '../hooks/useLightHealth'
 import DockTallyMenu, { DockMenuAnchor } from '../components/dock/DockTallyMenu'
 import RenameTally from '../components/RenameTally'
 import TallySettings from '../components/TallySettings'
@@ -236,14 +239,16 @@ function DockPage() {
   const [flashing, setFlashing] = useState<string | null>(null)
   // one light's menu (from its ⋮ or a right-click), and the dialog it opened
   const [menu, setMenu] = useState<{ name: string, type: string, anchor: DockMenuAnchor } | null>(null)
-  const [dialog, setDialog] = useState<{ kind: "rename" | "settings" | "log", tally: Tally } | null>(null)
+  const [dialog, setDialog] = useState<{ kind: "rename" | "settings" | "log" | "health", tally: Tally } | null>(null)
+  const health = useLightHealth()
+  const lightHealthList = health ? Array.from(health.values()) : undefined
   const flashTimer = useRef<ReturnType<typeof setTimeout>>()
   useEffect(() => () => { if (flashTimer.current) clearTimeout(flashTimer.current) }, [])
   const dialogGone = !!dialog && dialog.kind !== "rename" && !!rawTallies && !rawTallies.some(t => t.name === dialog.tally.name && t.type === dialog.tally.type)
   useEffect(() => { if (dialogGone) setDialog(null) }, [dialogGone])
 
   const tallies = orderTallies(rawTallies || [], channels)
-  const findings = preServiceFindings({ mixerConnected, mixerProblem, tallies, channels, otherHubs, programStamp: hub?.programStamp, dimmer })
+  const findings = preServiceFindings({ mixerConnected, mixerProblem, tallies, channels, otherHubs, programStamp: hub?.programStamp, dimmer, health: lightHealthList })
   // Dimmed lights are not in the strip: the brightness button already turns amber, and an evening service may be
   // dimmed on purpose all the way through. The pre-service check still lists it.
   const stripFindings = findings.filter(f => f.id !== "brightness")
@@ -300,6 +305,7 @@ function DockPage() {
                 data-testid={`dock-${tally.name}`} data-state={state} role="button">
                 <span className={classes.name}>{tally.name}</span>
                 <span className={classes.input}>{tally.isPatched() ? channelLabel(tally.channelId, channels) : "No input"}</span>
+                {!tally.isWebTally() && <HealthBadge health={health?.get(tally.name)} onColour={state === "program" || state === "preview"} />}
                 {tag && <span className={classes.tag}>{tag}</span>}
                 {!tag && tally.isWebTally() && <PhoneIphoneIcon className={classes.phone} />}
                 <IconButton size="small" className={classes.more} aria-label={`${tally.name} menu`} aria-haspopup="true"
@@ -311,10 +317,13 @@ function DockPage() {
           })}
         </div>}
     {menuTally && <DockTallyMenu tally={menuTally} state={tileState(menuTally, programs, previews)} channels={channels} anchor={menu!.anchor}
+      health={menuTally.isWebTally() ? undefined : health?.get(menuTally.name)}
       onClose={() => setMenu(null)} onFlash={flash} onOpen={(kind, tally) => setDialog({ kind, tally })} />}
     {dialogTally && dialog?.kind === "rename" && <RenameTally tally={dialogTally} open onClose={() => setDialog(null)} />}
     {dialogTally && dialog?.kind === "settings" && <TallySettings tally={dialogTally} open onClose={() => setDialog(null)} />}
     {dialogTally && dialog?.kind === "log" && <DockLogDialog tally={dialogTally} onClose={() => setDialog(null)} />}
+    {dialogTally && dialog?.kind === "health" && <DockHealthDialog tally={dialogTally} health={health?.get(dialogTally.name)}
+      onClose={() => setDialog(null)} onLog={() => setDialog({ kind: "log", tally: dialogTally })} />}
   </div></ThemeProvider>
 }
 

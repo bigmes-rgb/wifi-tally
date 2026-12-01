@@ -96,7 +96,7 @@ _G.myHandleReceive = function(data, ip)
     if ip ~= nil and ourHub ~= nil and ip ~= ourHub then
         if not otherHubsWarned[ip] then
             otherHubsWarned[ip] = true
-            MyLog.warning("Another hub at " .. ip .. " is also sending. Staying with " .. ourHub .. ". Run only one ACC Tally on this network.")
+            MyLog.warning("Another hub at " .. ip .. ". Staying with " .. ourHub .. ". Run only one ACC Tally.")
         end
         return
     end

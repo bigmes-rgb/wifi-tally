@@ -10,6 +10,9 @@ import { fade, makeStyles, Paper } from '@material-ui/core'
 import UsbIcon from '@material-ui/icons/Usb'
 import SystemUpdateAltIcon from '@material-ui/icons/SystemUpdateAlt'
 import TallyMenu from './TallyMenu'
+import { HealthBadge } from './health/LightHealthView'
+import useLightHealth from '../hooks/useLightHealth'
+import { Link as RouterLink } from 'react-router-dom'
 
 
 const useStyles = makeStyles(theme => {
@@ -100,6 +103,23 @@ const useStyles = makeStyles(theme => {
             color: theme.palette.warning.light,
             backgroundColor: fade(theme.palette.warning.main, 0.12),
         },
+        // why this light went away lately, in one line, to its place on the Health page
+        healthNote: {
+            display: "flex",
+            alignItems: "center",
+            gap: theme.spacing(1),
+            padding: theme.spacing(0.75, 2),
+            borderTop: "1px solid " + theme.palette.grey[800],
+            fontSize: "0.75rem",
+            textDecoration: "none",
+            color: theme.palette.warning.light,
+            backgroundColor: fade(theme.palette.warning.main, 0.12),
+            lineHeight: 1.35,
+        },
+        healthProblem: {
+            color: theme.palette.error.light,
+            backgroundColor: fade(theme.palette.error.main, 0.15),
+        },
         programNoteIcon: {
             fontSize: "1rem",
         },
@@ -115,6 +135,8 @@ function Tally({ tally, className }: TallyProps) {
     const channels = useChannels()
     const hub = useHubInfo()
     const [programs, previews] = useProgramPreview()
+    const lightHealth = useLightHealth()
+    const health = tally.isUdpTally() ? lightHealth?.get(tally.name) : undefined
     const classes = useStyles()
 
     const patchTally = function (tally, channel) {
@@ -168,6 +190,11 @@ function Tally({ tally, className }: TallyProps) {
                     : <div className={classes.programNote} title="This light runs an older program than the hub has. Press Update lights at the top of the page." data-testid={`tally-${tally.name}-program`}>
                         <SystemUpdateAltIcon className={classes.programNoteIcon} /><span>Newer program available</span>
                       </div>
+            )}
+            {health && health.status !== "ok" && (
+                <RouterLink to={`/health#light-${tally.name}`} className={[classes.healthNote, health.status === "problem" ? classes.healthProblem : ""].join(" ")} title={health.advice || health.headline} data-testid={`tally-${tally.name}-health`}>
+                    <HealthBadge health={health} onColour /><span>{health.headline}</span>
+                </RouterLink>
             )}
             <div className={classes.tallyFoot + (tally.isActive() && tally.isMissing() ? " " + classes.tallyFootMissing : "")}>
                 <div className={classes.tallyFootItem}>{ tally.isActive() ? (tally.isMissing() ? "missing": "connected") : "disconnected" }</div>
