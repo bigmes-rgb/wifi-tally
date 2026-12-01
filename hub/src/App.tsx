@@ -11,6 +11,7 @@ import SetupPage from './pages/SetupPage'
 import BuildLightPage from './pages/BuildLightPage'
 import DockPage from './pages/DockPage'
 import JoinPage from './pages/JoinPage'
+import HealthPage from './pages/HealthPage'
 import { ReloadOnNewVersion } from './hooks/useReloadOnNewVersion'
 
 function App() {
@@ -37,6 +38,9 @@ function App() {
           </Route>
           <Route exact path="/setup/:step?">
             <SetupPage />
+          </Route>
+          <Route exact path="/health">
+            <HealthPage />
           </Route>
           <Route exact path="/join">
             <JoinPage />

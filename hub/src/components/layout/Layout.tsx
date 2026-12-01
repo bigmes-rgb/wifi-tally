@@ -40,6 +40,7 @@ const Layout = ({testId: cypressId, children}: LayoutProps) => {
           <span className={classes.brandAcc}>ACC</span><span className={classes.brandBar}>|</span><span className={classes.brandTally}>Tally</span>
         </RouterLink>
         <Button component={RouterLink} to="/">Tallies</Button>
+        <Button component={RouterLink} to="/health">Health</Button>
         <Button component={RouterLink} to="/config">Configuration</Button>
         <Button component={RouterLink} to="/flasher">Flash</Button>
         <Button component={RouterLink} to="/setup">Setup</Button>

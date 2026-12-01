@@ -3,6 +3,15 @@
 This is the `bigmes-rgb/wifi-tally` fork. Releases are published on this repository's
 [Releases page](https://github.com/bigmes-rgb/wifi-tally/releases) instead of npmjs.com.
 
+* [FEATURE] Light health: why a light went away, in plain words, with what to do. The hub works it out from what
+  the light says when it comes back: "Lost power at 10:42, just as it lit up" (it restarted as if switched on, the
+  moment its LEDs lit up), "Lost the Wi-Fi for 15 s: the Wi-Fi signal faded", "Its program crashed and restarted",
+  or "Its messages did not arrive" (a busy network). Restarts the hub asked for, and short network blips, are not
+  counted. A light that needs a look gets a small sign in the OBS dock and a line on its card; the dock's ⋮ has
+  "Health…"; the new Health page lists every light with its Wi-Fi signal, how long it has run, its free memory and
+  what happened; the pre-service check says it, and the hub's log keeps every line. The lights cannot measure their
+  voltage (the firmware has no ADC), so power is read from how they restarted. The Wi-Fi signal and memory show once
+  the lights run the new program: press "Update lights".
 * [FEATURE] Add a phone as a tally light with a QR code. The director taps the phone icon in the OBS dock (or "Add a
   phone" on the Tallies page) and shows the code; the volunteer scans it, types the camera's name, taps Start. The
   phone goes full screen, keeps its screen on, and shows red on air, green next, with its name and input. The

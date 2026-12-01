@@ -2,6 +2,7 @@ import Channel from '../domain/Channel'
 import { Tally, UdpTally } from '../domain/Tally'
 import { OtherHubType } from './HubInfo'
 import { updatePlan } from './LightUpdates'
+import type { LightHealthSummary } from '../tally/LightHealth'
 
 // The pre-service check: what must be true for the lights to do their job in a service, read from what the hub
 // knows right now, and said in one line each. "fail" is something that stops a light from working, "warn" is
@@ -9,7 +10,7 @@ import { updatePlan } from './LightUpdates'
 export type FindingStatus = "ok" | "warn" | "fail"
 
 export type Finding = {
-  id: "switcher" | "lights" | "inputs" | "hubs" | "program" | "brightness"
+  id: "switcher" | "lights" | "inputs" | "hubs" | "program" | "brightness" | "health"
   status: FindingStatus
   title: string
   detail?: string
@@ -25,6 +26,8 @@ export type PreServiceInput = {
   otherHubs: OtherHubType[]
   programStamp?: string
   dimmer?: number
+  // each light's health (tally/LightHealth.ts); left out by a hub from before 0.9.37
+  health?: LightHealthSummary[]
 }
 
 export const channelLabel = (channelId: string | undefined, channels: Channel[]): string => {
@@ -78,6 +81,20 @@ export function preServiceFindings(input: PreServiceInput): Finding[] {
     findings.push(behind > 0
       ? { id: "program", status: "warn", title: `${plural(behind, "light")} on an older program`, detail: "They work; update them after the service, from the notice at the top of the page." }
       : { id: "program", status: "ok", title: "Lights on the current program" })
+  }
+
+  // a light that dropped out lately, or runs on a weak signal, before it does so in the service
+  if (input.health) {
+    const lightNames = new Set(tallies.filter(t => t instanceof UdpTally).map(t => t.name))
+    const trouble = input.health.filter(h => lightNames.has(h.light) && h.status !== "ok")
+    if (trouble.length === 1) {
+      const h = trouble[0]
+      findings.push({ id: "health", status: "warn", title: `${h.light}: ${h.headline}`, detail: h.advice })
+    } else if (trouble.length > 1) {
+      findings.push({ id: "health", status: "warn", title: `${plural(trouble.length, "light")} need a look`, detail: trouble.map(h => `${h.light}: ${h.headline}.`).join(" ") + " See the Health page." })
+    } else {
+      findings.push({ id: "health", status: "ok", title: "No light dropped out in the last hour" })
+    }
   }
 
   if (input.dimmer !== undefined && input.dimmer < 100) {

@@ -1,3 +1,4 @@
+import { LightHealthSummary } from '../tally/LightHealth'
 import { AppUpdateState } from './AppUpdate'
 import { AtemConfigurationSaveType } from "../mixer/atem/AtemConfiguration";
 import { MockConfigurationSaveType } from "../mixer/mock/MockConfiguration";
@@ -55,6 +56,8 @@ export interface ServerSentEvents {
     'hub.others': (others: OtherHubType[]) => void
     // the desktop app updating itself (lib/AppUpdate.ts)
     'app.update': (state: AppUpdateState) => void
+    // each light's health: why it went away, its signal (tally/LightHealth.ts)
+    'health.state': (lights: LightHealthSummary[]) => void
     // "Update lights": who was told to fetch the program, and each light's answer
     'tallies.update.sent': (data: { sentTo: string[], needUsb: string[] }) => void
     'tallies.update.answer': (data: { tallyName: string, stamp: string, outcome: "saved" | "failed" | "done" }) => void
@@ -115,6 +118,7 @@ export interface ClientSentEvents {
     'hub.info.get': () => void
     'hub.others.get': () => void
     'app.update.get': () => void
+    'health.get': () => void
     // restart into the downloaded version, or look for a new one now (the version badge in the page header)
     'app.update.install': () => void
     'app.update.check': () => void

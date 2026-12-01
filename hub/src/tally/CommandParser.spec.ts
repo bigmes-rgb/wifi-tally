@@ -90,3 +90,9 @@ describe('update answers', () => {
         expect(() => CommandParser.parse('update-maybe "Cam 1" "x"')).toThrow()
     })
 })
+
+test("a light's health report: uptime, free memory, Wi-Fi signal (0 when it has none)", () => {
+  expect(CommandParser.parse('health "Cam 1" 3725 23456 -67')).toEqual({ command: "health", tallyName: "Cam 1", uptime: 3725, heap: 23456, rssi: -67 })
+  expect(CommandParser.parse('health "Cam 1" 12 20000 0')).toMatchObject({ rssi: 0 })
+  expect(() => CommandParser.parse('health "Cam 1" lots')).toThrow()
+})
