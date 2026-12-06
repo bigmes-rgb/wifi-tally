@@ -26,68 +26,7 @@ class UdpTallyDriver {
         this.container = container
         this.container.addUdpTallyDriver(this)
 
-        this.io = dgram.createSocket('udp4')
-        
-        this.io.on('error', (err) => {
-            console.log(`server error: ${err.stack}`);
-            this.io.close();
-        });
-        
-        this.io.on('message', (msg, rinfo) => {
-            try {
-                const command = CommandParser.parse(msg.toString().trim())
-                if (command.command === "tally-ho") {
-                    const {tallyName, program} = command
-                    this.tallyReported(tallyName, rinfo, program)
-                } else if (command.command === "log") {
-                    const {tallyName, log} = command
-                    this.tallyReported(tallyName, rinfo)
-                    this.container.addLog(tallyName, "udp", log)
-                    this.health?.logged(tallyName, log.message)
-                } else if (command.command === "health") {
-                    this.tallyReported(command.tallyName, rinfo)
-                    this.health?.report(command.tallyName, command.uptime, command.heap, command.rssi)
-                } else if (command.command === "wifi-answer") {
-                    this.tallyReported(command.tallyName, rinfo)
-                    this.container.emitter.emit('tally.wifi', { tallyName: command.tallyName, saved: command.saved })
-                } else if (command.command === "update-answer") {
-                    this.tallyReported(command.tallyName, rinfo)
-                    this.container.emitter.emit('tally.updated', { tallyName: command.tallyName, stamp: command.stamp, outcome: command.outcome })
-                } else if (command.command === "name-answer") {
-                    this.tallyReported(command.tallyName, rinfo)
-                    this.container.emitter.emit('tally.renamed', { tallyName: command.tallyName, newName: command.newName, saved: command.saved })
-                    // The light restarts under its new name: its channel and settings move over to it. A moment
-                    // after the answer, so the page can show "renamed" before the card changes its name; the
-                    // light takes seconds to come back, so nothing reports under the new name before then.
-                    if (command.saved && command.newName) {
-                        const { tallyName, newName } = command
-                        setTimeout(() => {
-                            this.container.rename(tallyName, "udp", newName)
-                            this.health?.rename(tallyName, newName)
-                            const at = this.lastTallyReport.get(tallyName)
-                            if (at) this.lastTallyReport.set(newName, at)
-                            this.lastTallyReport.delete(tallyName)
-                        }, UdpTallyDriver.renameDelayMs)
-                    }
-                } else {
-                    // typescript should complain if we missed a command
-                    ((_: never) => {})(command)
-                }
-            } catch (e) {
-                if (e instanceof InvalidCommandError) {
-                    console.warn(e.message)
-                } else {
-                    throw e
-                }
-            }
-        });
-        
-        this.io.on('listening', () => {
-            const address = this.io.address()
-            console.log(`Listening for Tallies on ${address.address}:${address.port}`)
-        });
-        
-        this.io.bind(this.configuration.getTallyPort())
+        this.io = this.open()
 
         // check that all tallies are still reporting regularily
         this.timers.push(setInterval(() => {
@@ -127,11 +66,125 @@ class UdpTallyDriver {
         }, 1000 / this.configuration.getTallyKeepAlivesPerSecond()))
     }
 
+    // How long the hub waits before it opens the lights' port again after it failed.
+    static reopenAfterMs = 2000
+    // set while the port is failed and about to open again: nothing is sent meanwhile
+    private down = false
+    private closed = false
+    private reopenTimer?: ReturnType<typeof setTimeout>
+    // a send that failed is logged once, until one gets through again
+    private sendFailing = false
+
+    // The port every light talks to. Windows reports a network hiccup (Wi-Fi or cable reconnecting, the computer
+    // waking up, the network changing) as an error on it. The hub used to close the port for good then: from that
+    // moment it heard no light at all until ACC Tally was restarted, and every light showed "disconnected" while
+    // still running. Now it opens the port again by itself, and the lights, which call the hub every second, are
+    // back within seconds.
+    private open(): dgram.Socket {
+        const io = dgram.createSocket('udp4')
+        io.on('error', (err) => this.failed(io, err))
+        io.on('message', (msg, rinfo) => this.received(msg, rinfo))
+        io.on('listening', () => {
+            const address = io.address()
+            console.log(`Listening for Tallies on ${address.address}:${address.port}`)
+            if (this.down) {
+                this.down = false
+                this.health?.hubListening()
+            }
+        })
+        io.bind(this.configuration.getTallyPort())
+        return io
+    }
+
+    private failed(io: dgram.Socket, err: Error) {
+        if (io !== this.io || this.closed) return
+        console.error(`The lights' network port failed (${err.message}). Opening it again in ${UdpTallyDriver.reopenAfterMs / 1000} s.`)
+        if (!this.down) {
+            this.down = true
+            this.health?.hubDeaf()
+        }
+        try { io.close() } catch (e) { /* already closed */ }
+        if (this.reopenTimer) clearTimeout(this.reopenTimer)
+        this.reopenTimer = setTimeout(() => {
+            this.reopenTimer = undefined
+            if (!this.closed) this.io = this.open()
+        }, UdpTallyDriver.reopenAfterMs)
+    }
+
+    // a light's message
+    private received(msg: Buffer, rinfo: dgram.RemoteInfo) {
+        try {
+            const command = CommandParser.parse(msg.toString().trim())
+            if (command.command === "tally-ho") {
+                const {tallyName, program} = command
+                this.tallyReported(tallyName, rinfo, program)
+            } else if (command.command === "log") {
+                const {tallyName, log} = command
+                this.tallyReported(tallyName, rinfo)
+                this.container.addLog(tallyName, "udp", log)
+                this.health?.logged(tallyName, log.message)
+            } else if (command.command === "health") {
+                this.tallyReported(command.tallyName, rinfo)
+                this.health?.report(command.tallyName, command.uptime, command.heap, command.rssi)
+            } else if (command.command === "wifi-answer") {
+                this.tallyReported(command.tallyName, rinfo)
+                this.container.emitter.emit('tally.wifi', { tallyName: command.tallyName, saved: command.saved })
+            } else if (command.command === "update-answer") {
+                this.tallyReported(command.tallyName, rinfo)
+                this.container.emitter.emit('tally.updated', { tallyName: command.tallyName, stamp: command.stamp, outcome: command.outcome })
+            } else if (command.command === "name-answer") {
+                this.tallyReported(command.tallyName, rinfo)
+                this.container.emitter.emit('tally.renamed', { tallyName: command.tallyName, newName: command.newName, saved: command.saved })
+                // The light restarts under its new name: its channel and settings move over to it. A moment
+                // after the answer, so the page can show "renamed" before the card changes its name; the
+                // light takes seconds to come back, so nothing reports under the new name before then.
+                if (command.saved && command.newName) {
+                    const { tallyName, newName } = command
+                    setTimeout(() => {
+                        this.container.rename(tallyName, "udp", newName)
+                        this.health?.rename(tallyName, newName)
+                        const at = this.lastTallyReport.get(tallyName)
+                        if (at) this.lastTallyReport.set(newName, at)
+                        this.lastTallyReport.delete(tallyName)
+                    }, UdpTallyDriver.renameDelayMs)
+                }
+            } else {
+                // typescript should complain if we missed a command
+                ((_: never) => {})(command)
+            }
+        } catch (e) {
+            if (e instanceof InvalidCommandError) {
+                console.warn(e.message)
+            } else {
+                throw e
+            }
+        }
+    }
+
+    // every message to a light goes through here: a failed send is logged, never thrown at the hub
+    private send(message: string, port: number, address: string) {
+        if (this.down || this.closed) return
+        try {
+            this.io.send(message, port, address, (err) => {
+                if (err && !this.sendFailing) {
+                    this.sendFailing = true
+                    console.warn(`Could not send to the light at ${address}:${port} (${err.message}). Is the computer's network up?`)
+                } else if (!err) {
+                    this.sendFailing = false
+                }
+            })
+        } catch (e) {
+            console.warn(`Could not send to the light at ${address}:${port}: ${(e as Error).message}`)
+        }
+    }
+
     // stops the timers and the socket (tests; the hub itself runs until it exits)
     close() {
+        this.closed = true
         this.timers.forEach(timer => clearInterval(timer))
         this.timers = []
-        this.io.close()
+        if (this.reopenTimer) clearTimeout(this.reopenTimer)
+        try { this.io.close() } catch (e) { /* already closed */ }
     }
 
     // on air or flashing: its LEDs draw the most current, which is when a weak power supply gives way
@@ -171,7 +224,7 @@ class UdpTallyDriver {
         const sentTo: string[] = []
         this.container.getTallies().forEach(tally => {
             if (tally instanceof UdpTally && tally.isConnected()) {
-                this.io.send(command, tally.port, tally.address)
+                this.send(command, tally.port, tally.address)
                 sentTo.push(tally.name)
             }
         })
@@ -183,7 +236,7 @@ class UdpTallyDriver {
     sendName(tallyName: string, newName: string): boolean {
         const tally = this.container.get(tallyName, "udp")
         if (!(tally instanceof UdpTally) || !tally.isConnected()) return false
-        this.io.send(`name ${Buffer.from(newName, "utf8").toString("hex")}`, tally.port, tally.address)
+        this.send(`name ${Buffer.from(newName, "utf8").toString("hex")}`, tally.port, tally.address)
         return true
     }
 
@@ -193,7 +246,7 @@ class UdpTallyDriver {
     sendUpdate(tallyName: string, hubAddress: string, hubPort: number, stamp: string): boolean {
         const tally = this.container.get(tallyName, "udp")
         if (!(tally instanceof UdpTally) || !tally.isConnected()) return false
-        this.io.send(`update ${hubAddress} ${hubPort} ${stamp}`, tally.port, tally.address)
+        this.send(`update ${hubAddress} ${hubPort} ${stamp}`, tally.port, tally.address)
         return true
     }
 
@@ -216,7 +269,7 @@ class UdpTallyDriver {
             const command = this.resting(programs) && !tally.isHighlighted()
                 ? UdpTallyDriver.DARK
                 : CommandCreator.createStateCommand(tally, programs, previews, this.configuration.getTallyConfiguration(), this.configuration.getDimmer())
-            this.io.send(command, tally.port, tally.address)
+            this.send(command, tally.port, tally.address)
         }
     }
 }

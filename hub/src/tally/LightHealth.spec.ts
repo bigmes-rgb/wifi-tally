@@ -153,3 +153,31 @@ test("words for the signal and the Wi-Fi reasons", () => {
   // an older light reports its boot reason as a number: a restart nobody asked for reads as power
   expect(classify({ light: "x", at: 0, backAt: 5000, cause: "away", summary: "", restartReason: "0" }).cause).toBe("power")
 })
+
+test("when the hub's own network port fails, every light that went quiet then is no fault of its own", () => {
+  const { health, at } = setUp()
+  jest.spyOn(console, "warn").mockImplementation(() => {})
+  health.heard("Cam 1", false)
+  health.heard("Cam 2", false)
+  at(500); health.hubDeaf()
+  at(3000); health.wentQuiet("Cam 1"); health.wentQuiet("Cam 2")
+  expect(health.summary("Cam 1").incidents[0]).toMatchObject({ cause: "hub", hubDeaf: true, summary: "Not heard since 10:42, when this computer's network dropped" })
+  // the port opens again, the lights are back: nothing for the light to fix, nothing counted against it
+  at(2000); health.hubListening()
+  at(1000); health.heard("Cam 1", false)
+  const s = health.summary("Cam 1")
+  expect(s.incidents[0].summary).toBe("Not heard for 7 s at 10:42: this computer's network dropped, not the light")
+  expect(s.incidents[0].advice).toBeUndefined()
+  expect(s).toMatchObject({ status: "ok", lastHour: 0, headline: "Running well" })
+  expect(logged.join("\n")).toMatch(/listens for the lights again/)
+})
+
+test("a light that goes quiet long after the hub's port was back is judged as before", () => {
+  const { health, at } = setUp()
+  jest.spyOn(console, "warn").mockImplementation(() => {})
+  health.hubDeaf()
+  at(2000); health.hubListening()
+  at(60000); health.heard("Cam 1", false)
+  at(4000); health.wentQuiet("Cam 1")
+  expect(health.summary("Cam 1").incidents[0].cause).toBe("away")
+})

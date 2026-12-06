@@ -10,7 +10,7 @@ import { EventEmitter } from 'events'
 // The light cannot measure its supply voltage (the firmware has no ADC module), but a restart "as if switched on"
 // that nobody asked for is what a power dip looks like, the more so when it happens as the LEDs light up.
 
-export type IncidentCause = "power" | "crash" | "wifi" | "network" | "asked" | "away"
+export type IncidentCause = "power" | "crash" | "wifi" | "network" | "asked" | "away" | "hub"
 export type HealthStatus = "ok" | "watch" | "problem"
 
 export type Incident = {
@@ -28,6 +28,8 @@ export type Incident = {
   wifiReason?: string
   lit?: boolean
   asked?: string
+  // the hub itself stopped hearing every light then (its network port failed): not this light's doing
+  hubDeaf?: boolean
 }
 
 export type LightHealthSummary = {
@@ -83,6 +85,14 @@ export function classify(i: Incident, rssi?: number): Pick<Incident, "cause" | "
   if (i.asked) {
     return { cause: "asked", summary: `Restarted at ${when}, as asked (${i.asked})` }
   }
+  if (i.hubDeaf) {
+    return {
+      cause: "hub",
+      summary: away
+        ? `Not heard since ${when}, when this computer's network dropped`
+        : `Not heard for ${gone} at ${when}: this computer's network dropped, not the light`,
+    }
+  }
   if (i.restartReason) {
     const r = i.restartReason
     if (r === "SOFTWARE_RESTART" || r.startsWith("loading the program")) {
@@ -130,6 +140,8 @@ type Light = {
 export default class LightHealth extends EventEmitter {
   private lights = new Map<string, Light>()
   private usbUntil = 0
+  // the last time the hub heard no light at all (its port failed and opened again); to: undefined while it lasts
+  private deaf?: { from: number, to?: number }
 
   constructor(private now: () => number = Date.now) {
     super()
@@ -186,7 +198,10 @@ export default class LightHealth extends EventEmitter {
     const at = l.lastHeard
     const asked = l.expect && l.expect.until >= at ? l.expect.why : undefined
     const lit = l.lastLitAt !== undefined && l.lastLitAt >= at - 3000
-    const i: Incident = { light: name, at, cause: "away", summary: "", lit, asked }
+    // quiet since just before the hub's own port failed: the hub stopped listening, the light did nothing wrong
+    const d = this.deaf
+    const hubDeaf = d && at >= d.from - 5000 && (d.to === undefined || at <= d.to) ? true : undefined
+    const i: Incident = { light: name, at, cause: "away", summary: "", lit, asked, hubDeaf }
     l.incidents.unshift(i)
     l.incidents.splice(20)
     this.update(name, l, i)
@@ -229,6 +244,19 @@ export default class LightHealth extends EventEmitter {
     this.light(name).expect = { why, until: this.now() + ms }
   }
 
+  // the hub's port to the lights failed: from now it hears none of them until the port is open again
+  hubDeaf() {
+    if (this.deaf && this.deaf.to === undefined) return
+    this.deaf = { from: this.now() }
+    console.warn(`[health] The hub stopped hearing the lights at ${clock(this.deaf.from)}: this computer's network connection dropped.`)
+  }
+
+  hubListening() {
+    if (!this.deaf || this.deaf.to !== undefined) return
+    this.deaf.to = this.now()
+    console.info(`[health] The hub listens for the lights again (it could not from ${clock(this.deaf.from)}).`)
+  }
+
   // someone used the USB tools (they restart the board they talk to)
   usbActivity(ms = 3 * MINUTE) {
     this.usbUntil = this.now() + ms
@@ -250,8 +278,8 @@ export default class LightHealth extends EventEmitter {
   summary(name: string): LightHealthSummary {
     const l = this.light(name)
     const t = this.now()
-    // a restart the hub asked for is no fault; a network blip of a few seconds stays in the list but raises nothing
-    const faults = l.incidents.filter(i => i.cause !== "asked" && !(i.cause === "network" && i.backAt !== undefined && i.backAt - i.at < 10000))
+    // a restart the hub asked for, or the hub's own network dropping, is no fault of the light; a network blip of a few seconds stays in the list but raises nothing
+    const faults = l.incidents.filter(i => i.cause !== "asked" && i.cause !== "hub" && !(i.cause === "network" && i.backAt !== undefined && i.backAt - i.at < 10000))
     const lastHour = faults.filter(i => t - i.at < HOUR).length
     const signal = signalWords(l.rssi)
     const serious = faults.find(i => (i.cause === "power" || i.cause === "crash") && t - i.at < 30 * MINUTE)
