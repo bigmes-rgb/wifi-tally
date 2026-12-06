@@ -893,12 +893,31 @@ class NodeMcuConnector {
     }, wiringTestIdleMs)
   }
 
-  async startWiringTest(path: string, profile: HardwareProfile): Promise<WiringTestState> {
+  // how long a wiring test waits for another job on the board (a check, an install) to finish, and for each command
+  static wiringWaitMs = 30000
+  static wiringCommandMs = 15000
+  private wiringStarting: Promise<WiringTestState> | null = null
+
+  // A page that asks again while the test is still starting (its connection dropped, or the hub was slow to answer)
+  // gets the same answer: a second start would wait for the board that the first one holds.
+  startWiringTest(path: string, profile: HardwareProfile): Promise<WiringTestState> {
+    if (!this.wiringStarting) {
+      this.wiringStarting = this.startWiringTestNow(path, profile).finally(() => { this.wiringStarting = null })
+    }
+    return this.wiringStarting
+  }
+
+  private async startWiringTestNow(path: string, profile: HardwareProfile): Promise<WiringTestState> {
     if (this.wiringTest) {
       await this.stopWiringTest()
     }
-    // wait for whatever else is talking to the board (same rule as withMutex)
+    // wait for whatever else is talking to the board (same rule as withMutex), but not for ever: the page's buttons
+    // wait for this answer
+    const until = Date.now() + NodeMcuConnector.wiringWaitMs
     while (!tryToAquireMutex()) {
+      if (Date.now() > until) {
+        return { active: false, error: "The light is still busy with something else (a check or an install). Wait a moment and start the test again." }
+      }
       await this.sleep(100)
     }
     try {
@@ -919,7 +938,7 @@ class NodeMcuConnector {
 
   private async applyWiringProfile(profile: HardwareProfile) {
     for (const cmd of profileToLuaCommands(profile)) {
-      await this.execute(cmd)
+      await this.within(NodeMcuConnector.wiringCommandMs, "setting up the test", () => this.execute(cmd))
     }
     this.wiringTest.profile = profile
   }
@@ -932,7 +951,7 @@ class NodeMcuConnector {
       if (JSON.stringify(profile) !== JSON.stringify(this.wiringTest.profile)) {
         await this.applyWiringProfile(profile)
       }
-      await this.execute(showColorLua(operator, stage))
+      await this.within(NodeMcuConnector.wiringCommandMs, "showing a colour", () => this.execute(showColorLua(operator, stage)))
       this.touchWiringTest()
       return this.getWiringTestState()
     } catch (e) {
@@ -950,7 +969,8 @@ class NodeMcuConnector {
     this.wiringTest = null
     try {
       if (this.boardPortOpen()) {
-        await this.execute(endTestLua).catch(() => {})
+        // a board that stopped answering must not hold the stop (and the page waiting for it) as well
+        await this.within(NodeMcuConnector.wiringCommandMs, "handing the LEDs back", () => this.execute(endTestLua)).catch(() => {})
         await this.closeBoardPort()
       }
     } finally {

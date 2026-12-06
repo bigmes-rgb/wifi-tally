@@ -169,6 +169,50 @@ describe("wiring test session", () => {
     // and the port is free for the next thing
     expect((await connector.getDevice()).errorMessage).toBeUndefined()
   }, 20000)
+
+  test("a page asking to start again while the test is still starting gets the same answer, not a stuck wait", async () => {
+    const nodemcu = scriptedNodemcu()
+    const connector = new NodeMcuConnector(nodemcu)
+    const [first, second] = await Promise.all([connector.startWiringTest("/dev/fake", profile), connector.startWiringTest("/dev/fake", profile)])
+    expect(first).toEqual({ active: true, path: "/dev/fake" })
+    expect(second).toEqual(first)
+    // asked again once it runs (the answer was lost): it starts afresh rather than waiting for itself
+    expect(await connector.startWiringTest("/dev/fake", profile)).toEqual({ active: true, path: "/dev/fake" })
+    await connector.stopWiringTest()
+  })
+
+  test("a board busy with something else makes the start give up with a message, not wait for ever", async () => {
+    const nodemcu = scriptedNodemcu()
+    const connector = new NodeMcuConnector(nodemcu)
+    const before = NodeMcuConnector.wiringWaitMs
+    NodeMcuConnector.wiringWaitMs = 300
+    let release: () => void = () => {}
+    // another job holds the board
+    const other = connector.withMutex(() => new Promise<void>(r => { release = r }))
+    await new Promise(r => setTimeout(r, 150))
+    const state = await connector.startWiringTest("/dev/fake", profile)
+    expect(state.active).toBe(false)
+    expect(state.error).toContain("still busy")
+    release()
+    await other
+    NodeMcuConnector.wiringWaitMs = before
+    // once it is free, the test starts
+    expect((await connector.startWiringTest("/dev/fake", profile)).active).toBe(true)
+    await connector.stopWiringTest()
+  })
+
+  test("a colour the board never confirms ends the session with a message instead of hanging", async () => {
+    const nodemcu = scriptedNodemcu()
+    const connector = new NodeMcuConnector(nodemcu)
+    await connector.startWiringTest("/dev/fake", profile)
+    const before = NodeMcuConnector.wiringCommandMs
+    NodeMcuConnector.wiringCommandMs = 200
+    nodemcu.execute = () => new Promise(() => {})
+    const state = await connector.wiringTestShow(profile, [255, 0, 0], [0, 0, 0])
+    NodeMcuConnector.wiringCommandMs = before
+    expect(state.active).toBe(false)
+    expect(state.error).toContain("Lost the light")
+  }, 20000)
 })
 
 describe("flashFirmware()", () => {
