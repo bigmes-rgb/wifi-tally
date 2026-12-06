@@ -133,6 +133,8 @@ type Light = {
   uptime?: number
   heap?: number
   expect?: { why: string, until: number }
+  // its warnings were cleared then: what happened before stays in its history, but no longer raises anything
+  clearedAt?: number
   incidents: Incident[]
 }
 
@@ -262,6 +264,31 @@ export default class LightHealth extends EventEmitter {
     this.usbUntil = this.now() + ms
   }
 
+  // "Clear" on a card or the Health page: the light is fine now, stop warning about what already happened.
+  // Without a name: every light.
+  clear(name?: string) {
+    const t = this.now()
+    if (name !== undefined) this.light(name).clearedAt = t
+    else this.lights.forEach(l => { l.clearedAt = t })
+    console.info(`[health] Warnings cleared for ${name ?? "every light"}.`)
+    this.emit('change')
+  }
+
+  // how many other lights went away within 15 s of this incident: lights that go together share the cause
+  private together(name: string, i: Incident) {
+    let n = 0
+    this.lights.forEach((o, other) => {
+      if (other !== name && o.incidents.some(j => j.cause !== "asked" && j.cause !== "hub" && Math.abs(j.at - i.at) < 15000)) n++
+    })
+    return n
+  }
+
+  // three or more lights at once, or every light there is: the access point, the router or a shared power strip
+  private shared(name: string, i: Incident) {
+    const others = this.together(name, i)
+    return others >= 2 || (others >= 1 && others + 1 === this.lights.size) ? others + 1 : 0
+  }
+
   forget(name: string) {
     if (this.lights.delete(name)) this.emit('change')
   }
@@ -278,21 +305,28 @@ export default class LightHealth extends EventEmitter {
   summary(name: string): LightHealthSummary {
     const l = this.light(name)
     const t = this.now()
-    // a restart the hub asked for, or the hub's own network dropping, is no fault of the light; a network blip of a few seconds stays in the list but raises nothing
-    const faults = l.incidents.filter(i => i.cause !== "asked" && i.cause !== "hub" && !(i.cause === "network" && i.backAt !== undefined && i.backAt - i.at < 10000))
-    const lastHour = faults.filter(i => t - i.at < HOUR).length
+    // a restart the hub asked for, or the hub's own network dropping, is no fault of the light; a network blip of a
+    // few seconds stays in the list but raises nothing; nor does anything from before its warnings were cleared
+    const faults = l.incidents.filter(i => i.cause !== "asked" && i.cause !== "hub" && !(i.cause === "network" && i.backAt !== undefined && i.backAt - i.at < 10000) && !(l.clearedAt !== undefined && i.at <= l.clearedAt))
+    const recent = faults.filter(i => t - i.at < HOUR)
+    const lastHour = recent.length
+    // what went for several lights at once is no fault of this one: it is watched, never this light's problem
+    const own = recent.filter(i => !this.shared(name, i))
     const signal = signalWords(l.rssi)
-    const serious = faults.find(i => (i.cause === "power" || i.cause === "crash") && t - i.at < 30 * MINUTE)
+    const serious = own.find(i => (i.cause === "power" || i.cause === "crash") && t - i.at < 30 * MINUTE)
     let status: HealthStatus = "ok"
-    if (lastHour >= 2 || serious) status = "problem"
-    else if (lastHour === 1 || signal === "weak" || (l.heap !== undefined && l.heap < 6000)) status = "watch"
-    const latest = faults.find(i => t - i.at < HOUR)
+    if (own.length >= 2 || serious) status = "problem"
+    else if (lastHour >= 1 || signal === "weak" || (l.heap !== undefined && l.heap < 6000)) status = "watch"
+    const latest = recent[0]
     let headline = "Running well"
     let advice: string | undefined
     let kind: LightHealthSummary["kind"]
     if (latest) {
       headline = lastHour > 1 ? `${latest.summary} (${lastHour} times in the last hour)` : latest.summary
-      advice = latest.advice
+      const together = this.shared(name, latest)
+      advice = together
+        ? `${together === this.lights.size ? `All ${together}` : together} lights went at the same moment, so it was not this light: ${latest.cause === "power" ? "look at the power they share (a strip or a circuit)" : "look at the access point or the router (did it restart or lose power?)"}.`
+        : latest.advice
       kind = latest.cause
     } else if (signal === "weak") {
       headline = `Weak Wi-Fi signal (${l.rssi} dBm)`

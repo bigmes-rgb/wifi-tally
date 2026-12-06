@@ -476,6 +476,7 @@ io.on('connection', (socket: ServerSideSocket) => {
   })
   socket.on('hub.others.get', () => socket.emit('hub.others', myHubBeacon.list()))
   socket.on('health.get', () => socket.emit('health.state', lightHealthNow()))
+  socket.on('health.clear', (name) => myLightHealth.clear(typeof name === "string" ? name : undefined))
   // the USB tools restart the board they talk to: such a restart is no power problem
   ;(socket as any).use((packet: any[], next: () => void) => {
     if (typeof packet[0] === "string" && packet[0].startsWith("flasher.")) myLightHealth.usbActivity()

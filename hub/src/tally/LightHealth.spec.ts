@@ -181,3 +181,46 @@ test("a light that goes quiet long after the hub's port was back is judged as be
   at(4000); health.wentQuiet("Cam 1")
   expect(health.summary("Cam 1").incidents[0].cause).toBe("away")
 })
+
+// every light lost the Wi-Fi at the same moment: the access point went, as on 6 December at 12:26
+const allLoseTheWifi = (health: LightHealth, at: (ms: number) => void, names: string[]) => {
+  names.forEach(n => health.heard(n, false))
+  at(3500); names.forEach(n => health.wentQuiet(n))
+  at(4 * 60 * 1000); names.forEach(n => { health.heard(n, false); health.logged(n, "Got disconnected from Church. Reason NO_AP_FOUND") })
+}
+
+test("lights that all went at the same moment are told so: the access point, not the light, and no light is a problem for it", () => {
+  const { health, at } = setUp()
+  const names = ["Left", "Middle", "Booth", "Right", "People"]
+  allLoseTheWifi(health, at, names)
+  at(10 * 60 * 1000)
+  allLoseTheWifi(health, at, names)
+  const s = health.summary("Booth")
+  expect(s.headline).toMatch(/^Lost the Wi-Fi at .* \(2 times in the last hour\)$/)
+  expect(s.advice).toBe("All 5 lights went at the same moment, so it was not this light: look at the access point or the router (did it restart or lose power?).")
+  expect(s.status).toBe("watch")
+})
+
+test("a light that keeps dropping on its own is still a problem", () => {
+  const { health, at } = setUp()
+  ;["Left", "Middle", "Booth"].forEach(n => health.heard(n, false))
+  allLoseTheWifi(health, at, ["Booth"])
+  at(10 * 60 * 1000)
+  allLoseTheWifi(health, at, ["Booth"])
+  expect(health.summary("Booth")).toMatchObject({ status: "problem", advice: "Look at the access point: is it busy, or set up for this light's network?" })
+})
+
+test("Clear: what happened stays listed, but no longer raises a warning; a new drop warns again", () => {
+  const { health, at } = setUp()
+  allLoseTheWifi(health, at, ["Booth"])
+  expect(health.summary("Booth").status).toBe("watch")
+  health.clear("Booth")
+  expect(health.summary("Booth")).toMatchObject({ status: "ok", headline: "Running well", lastHour: 0 })
+  expect(health.summary("Booth").incidents).toHaveLength(1)
+  at(60 * 1000)
+  allLoseTheWifi(health, at, ["Booth"])
+  expect(health.summary("Booth").status).toBe("watch")
+  // without a name: every light
+  health.clear()
+  expect(health.summary("Booth").status).toBe("ok")
+})
