@@ -5,7 +5,7 @@ import { HardwareProfile, LightProfile, PINS, Rgb } from '../../flasher/Hardware
 import { WiringTestState } from '../../flasher/NodeMcuConnector'
 import WiringDiagram from './WiringDiagram'
 import { applyFixes, checksFor, diagnose, Finding, wiringPassed, WiringAnswer, WiringCheck } from '../../flasher/WiringDiagnosis'
-import { socket } from '../../hooks/useSocket'
+import { socket, socketEventEmitter } from '../../hooks/useSocket'
 
 const useStyles = makeStyles(theme => ({
   block: {
@@ -68,10 +68,19 @@ function WiringTest({ path, profile, onProfileChange, onPassed }: Props) {
   const profileRef = useRef(profile)
   profileRef.current = profile
   const pendingFirst = useRef<WiringCheck | null>(null)
+  // The request waiting for the hub's answer. The page's connection to the hub can drop for a moment (the computer
+  // busy, a browser that paused the page): the answer is then lost with it, and the buttons stayed greyed out for
+  // good. Now the request goes again once the page is back, and a hub that never answers ends in a message.
+  const waiting = useRef<{ send: () => void, waited: number, resent: boolean } | null>(null)
+  const request = (send: () => void) => {
+    waiting.current = { send, waited: 0, resent: false }
+    send()
+  }
 
   // every answer from the hub about the serial session lands here
   useEffect(() => {
     const onState = (state: WiringTestState) => {
+      waiting.current = null
       setBusy(false)
       if (state.error) {
         setError(state.error)
@@ -81,7 +90,27 @@ function WiringTest({ path, profile, onProfileChange, onPassed }: Props) {
       }
     }
     socket.on('flasher.wiring.state', onState)
+    const onReconnect = () => { if (waiting.current) waiting.current.send() }
+    socketEventEmitter.on("connected", onReconnect)
+    // no answer for a while: ask once more; still none: say so, and let the test be started again
+    const watchdog = setInterval(() => {
+      const w = waiting.current
+      if (!w) return
+      const waited = (w.waited += 1000)
+      if (!w.resent && waited > WiringTest.askAgainMs) {
+        w.resent = true
+        w.send()
+      } else if (waited > WiringTest.giveUpMs) {
+        waiting.current = null
+        socket.emit('flasher.wiring.stop')
+        setBusy(false)
+        setRunning(false)
+        setError("The light did not answer. Unplug it, plug it back in and start the test again.")
+      }
+    }, 1000)
     return () => {
+      clearInterval(watchdog)
+      socketEventEmitter.off("connected", onReconnect)
       socket.off('flasher.wiring.state', onState)
       socket.emit('flasher.wiring.stop')
     }
@@ -89,7 +118,8 @@ function WiringTest({ path, profile, onProfileChange, onPassed }: Props) {
 
   const show = (check: WiringCheck) => {
     setBusy(true)
-    socket.emit('flasher.wiring.show', profileRef.current, check.operator, check.stage)
+    const profile = profileRef.current
+    request(() => socket.emit('flasher.wiring.show', profile, check.operator, check.stage))
   }
 
   const start = () => {
@@ -104,7 +134,8 @@ function WiringTest({ path, profile, onProfileChange, onPassed }: Props) {
     setRunning(true)
     // the first colour follows as soon as the session is up
     pendingFirst.current = list[0]
-    socket.emit('flasher.wiring.start', path, profileRef.current)
+    const profile = profileRef.current
+    request(() => socket.emit('flasher.wiring.start', path, profile))
   }
   useEffect(() => {
     if (running && !busy && pendingFirst.current) {
@@ -135,6 +166,7 @@ function WiringTest({ path, profile, onProfileChange, onPassed }: Props) {
   }
 
   const cancel = () => {
+    waiting.current = null
     socket.emit('flasher.wiring.stop')
     setRunning(false)
     setFindings(null)
@@ -193,5 +225,9 @@ function WiringTest({ path, profile, onProfileChange, onPassed }: Props) {
     </div>
   </>
 }
+
+// how long the page waits for the hub before it asks once more, and before it gives up
+WiringTest.askAgainMs = 15000
+WiringTest.giveUpMs = 45000
 
 export default WiringTest

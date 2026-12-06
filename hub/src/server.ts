@@ -53,7 +53,10 @@ if (argv['with-test'] !== undefined) {
 }
 const app = express()
 const server = new Server(app)
-const io = socketIo(server)
+// A page gets 20 s to answer the hub's heartbeat (socket.io 2 allowed 5 s; later versions chose 20). A busy computer,
+// or a browser that pauses the page for a moment (OBS does that to its docks), dropped the page with 5 s, and with
+// it the answer to what it had just asked.
+const io = socketIo(server, { pingTimeout: 20000 })
 
 const myEmitter = new ServerEventEmitter()
 myEmitter.setMaxListeners(99)
