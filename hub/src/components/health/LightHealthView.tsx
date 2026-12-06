@@ -44,7 +44,7 @@ const icons = {
 // when it runs well. onColour: on a red or green row, in the row's own text colour.
 export function HealthBadge({ health, onColour }: { health?: LightHealthSummary, onColour?: boolean }) {
   const classes = useStyles()
-  if (!health || health.status === "ok" || !health.kind || health.kind === "asked" || health.kind === "away") return null
+  if (!health || health.status === "ok" || !health.kind || health.kind === "asked" || health.kind === "away" || health.kind === "hub") return null
   const Icon = icons[health.kind]
   return <Tooltip title={health.headline}>
     <span className={[classes.badge, onColour ? classes.onColour : classes[health.status]].join(" ")} data-testid={`health-badge-${health.light}`} data-status={health.status} data-kind={health.kind} aria-label={health.headline}>
@@ -76,8 +76,8 @@ export function IncidentList({ incidents }: { incidents: Incident[] }) {
   const classes = useStyles()
   if (incidents.length === 0) return <Typography variant="body2" className={classes.none}>Nothing happened since the hub started.</Typography>
   return <ul className={classes.events}>
-    {incidents.map((i, n) => <li key={n} className={[classes.event, i.cause === "asked" ? classes.eventAsked : ""].join(" ")} data-testid="health-incident" data-cause={i.cause}>
-      <Typography variant="body2">{i.summary}{i.cause === "asked" ? " (no fault)" : ""}</Typography>
+    {incidents.map((i, n) => <li key={n} className={[classes.event, i.cause === "asked" || i.cause === "hub" ? classes.eventAsked : ""].join(" ")} data-testid="health-incident" data-cause={i.cause}>
+      <Typography variant="body2">{i.summary}{i.cause === "asked" || i.cause === "hub" ? " (no fault of the light)" : ""}</Typography>
       {i.advice && i.cause !== "asked" && <Typography variant="caption" component="div" className={classes.eventAdvice}>{i.advice}</Typography>}
     </li>)}
   </ul>
