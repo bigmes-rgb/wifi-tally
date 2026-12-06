@@ -6,7 +6,8 @@ import useHubInfo from '../hooks/useHubInfo'
 import { channelLabel } from '../lib/preService'
 import useProgramPreview from '../hooks/useProgramPreview'
 import { socket } from '../hooks/useSocket'
-import { fade, makeStyles, Paper } from '@material-ui/core'
+import { fade, IconButton, makeStyles, Paper, Tooltip } from '@material-ui/core'
+import CloseIcon from '@material-ui/icons/Close'
 import UsbIcon from '@material-ui/icons/Usb'
 import SystemUpdateAltIcon from '@material-ui/icons/SystemUpdateAlt'
 import TallyMenu from './TallyMenu'
@@ -104,17 +105,30 @@ const useStyles = makeStyles(theme => {
             backgroundColor: fade(theme.palette.warning.main, 0.12),
         },
         // why this light went away lately, in one line, to its place on the Health page
+        healthBand: {
+            display: "flex",
+            alignItems: "center",
+            borderTop: "1px solid " + theme.palette.grey[800],
+            color: theme.palette.warning.light,
+            backgroundColor: fade(theme.palette.warning.main, 0.12),
+        },
         healthNote: {
+            flexGrow: 1,
             display: "flex",
             alignItems: "center",
             gap: theme.spacing(1),
-            padding: theme.spacing(0.75, 2),
-            borderTop: "1px solid " + theme.palette.grey[800],
+            padding: theme.spacing(0.75, 0, 0.75, 2),
             fontSize: "0.75rem",
             textDecoration: "none",
-            color: theme.palette.warning.light,
-            backgroundColor: fade(theme.palette.warning.main, 0.12),
+            color: "inherit",
             lineHeight: 1.35,
+        },
+        healthClear: {
+            margin: theme.spacing(0, 0.75),
+            fontSize: "0.95rem",
+            color: "inherit",
+            opacity: 0.75,
+            "&:hover": { opacity: 1 },
         },
         healthProblem: {
             color: theme.palette.error.light,
@@ -192,9 +206,16 @@ function Tally({ tally, className }: TallyProps) {
                       </div>
             )}
             {health && health.status !== "ok" && (
-                <RouterLink to={`/health#light-${tally.name}`} className={[classes.healthNote, health.status === "problem" ? classes.healthProblem : ""].join(" ")} title={health.advice || health.headline} data-testid={`tally-${tally.name}-health`}>
-                    <HealthBadge health={health} onColour /><span>{health.headline}</span>
-                </RouterLink>
+                <div className={[classes.healthBand, health.status === "problem" ? classes.healthProblem : ""].join(" ")}>
+                    <RouterLink to={`/health#light-${tally.name}`} className={classes.healthNote} title={health.advice || health.headline} data-testid={`tally-${tally.name}-health`}>
+                        <HealthBadge health={health} onColour /><span>{health.headline}</span>
+                    </RouterLink>
+                    {health.lastHour > 0 && <Tooltip title="Clear: the light is fine now. What happened stays on the Health page.">
+                        <IconButton size="small" className={classes.healthClear} onClick={() => socket.emit('health.clear', tally.name)} aria-label={`Clear ${tally.name}'s warning`} data-testid={`tally-${tally.name}-health-clear`}>
+                            <CloseIcon fontSize="inherit" />
+                        </IconButton>
+                    </Tooltip>}
+                </div>
             )}
             <div className={classes.tallyFoot + (tally.isActive() && tally.isMissing() ? " " + classes.tallyFootMissing : "")}>
                 <div className={classes.tallyFootItem}>{ tally.isActive() ? (tally.isMissing() ? "missing": "connected") : "disconnected" }</div>

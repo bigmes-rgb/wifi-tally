@@ -33,3 +33,20 @@ test("every light's health on one page, in the switcher's order, with what needs
   expect(screen.getByTestId("health-Cam 1").textContent).toContain("23 KB")
   expect(screen.getByTestId("health-Cam 2").getAttribute("data-status")).toBe("watch")
 })
+
+test("Clear: one light's warning, or every light's, once they are fine again", () => {
+  const cleared: any[] = []
+  server.onServerEvent('health.clear', (...args: any[]) => cleared.push(args))
+  render(<MemoryRouter initialEntries={["/health"]}><HealthPage /></MemoryRouter>)
+  const wifi = { status: "watch", kind: "wifi", headline: "Lost the Wi-Fi at 12:26 for 4 min: it could not find the Wi-Fi", incidents: [], lastHour: 1 }
+  act(() => {
+    server.emitServerEvent('channel.state', { channels: [{ id: "1" }, { id: "2" }] })
+    server.emitServerEvent('tally.state', { tallies: [light("Cam 1", "1"), light("Cam 2", "2")] })
+    server.emitServerEvent('health.state', [{ light: "Cam 1", ...wifi }, { light: "Cam 2", status: "ok", headline: "Running well", incidents: [], lastHour: 0 }])
+  })
+  // only a light with something to clear has the button
+  expect(screen.queryByTestId("health-clear-Cam 2")).toBeNull()
+  act(() => { screen.getByTestId("health-clear-Cam 1").click() })
+  act(() => { screen.getByTestId("health-clear-all").click() })
+  expect(cleared).toEqual([["Cam 1"], []])
+})

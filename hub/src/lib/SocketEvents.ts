@@ -122,6 +122,8 @@ export interface ClientSentEvents {
     'hub.others.get': () => void
     'app.update.get': () => void
     'health.get': () => void
+    // "Clear": stop warning about what already happened to a light; without a name, every light
+    'health.clear': (name?: string) => void
     // restart into the downloaded version, or look for a new one now (the version badge in the page header)
     'app.update.install': () => void
     'app.update.check': () => void

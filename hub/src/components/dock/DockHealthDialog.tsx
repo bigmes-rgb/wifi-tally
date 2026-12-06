@@ -2,6 +2,7 @@ import { Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, 
 import CloseIcon from '@material-ui/icons/Close'
 import React from 'react'
 import { Tally } from '../../domain/Tally'
+import { socket } from '../../hooks/useSocket'
 import type { LightHealthSummary } from '../../tally/LightHealth'
 import { LightHealthDetails } from '../health/LightHealthView'
 
@@ -24,6 +25,7 @@ function DockHealthDialog({ tally, health, onClose, onLog }: { tally: Tally, hea
     </DialogContent>
     <DialogActions>
       <Button onClick={onLog} data-testid="dock-health-log">Its log</Button>
+      {(health?.lastHour || 0) > 0 && <Button onClick={() => socket.emit('health.clear', tally.name)} data-testid="dock-health-clear">Clear warning</Button>}
       <Button onClick={onClose} color="primary">Close</Button>
     </DialogActions>
   </Dialog>
