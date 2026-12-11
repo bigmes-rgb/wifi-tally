@@ -1,14 +1,12 @@
 import React, { useState } from 'react'
 import useSocketInfo from '../hooks/useSocketInfo'
 import useMixerInfo, { useMixerProblem } from '../hooks/useMixerInfo'
-import Layout from '../components/layout/Layout'
+import Layout, { PageHeader } from '../components/layout/Layout'
 import Tally from '../domain/Tally'
 import useTallies from '../hooks/useTallies'
 import TallyComponent from '../components/Tally'
-import { Box, Button, ButtonGroup, makeStyles, Tooltip, Typography } from '@material-ui/core'
-import DesktopWindowsIcon from '@material-ui/icons/DesktopWindows'
-import WifiIcon from '@material-ui/icons/Wifi'
-import ServerIcon from '@material-ui/icons/Dns';
+import { Button, makeStyles, Typography } from '@material-ui/core'
+import CheckIcon from '@material-ui/icons/Check'
 import { Alert, AlertTitle } from '@material-ui/lab'
 import TallyCreate from '../components/TallyCreate'
 import AddPhoneButton from '../components/AddPhone'
@@ -19,39 +17,44 @@ import useOtherHubs from '../hooks/useOtherHubs'
 import useChannels from '../hooks/useChannels'
 import UpdateLights from '../components/UpdateLights'
 import { socket } from '../hooks/useSocket'
-import PreServiceCheck from '../components/PreServiceCheck'
-import Dimmer from '../components/Dimmer'
 import Channel from '../domain/Channel'
 import { orderTallies } from '../lib/tallyOrder'
 
 
 const useStyles = makeStyles(theme => {
   return {
-    buttons: {
+    filters: {
       display: "flex",
       flexWrap: "wrap",
+      alignItems: "center",
       gap: theme.spacing(1),
       marginBottom: theme.spacing(2),
     },
-    tools: {
-      marginLeft: "auto",
+    filter: {
+      borderRadius: 16,
+      padding: theme.spacing(0.25, 1.5),
+      fontWeight: 500,
+      color: theme.palette.text.secondary,
+      borderColor: theme.palette.divider,
     },
-    button: {
-      textTransform: "none",
-    },
-    buttonIcon: {
-      marginRight: theme.spacing(1)
+    filterOn: {
+      color: theme.palette.text.primary,
+      borderColor: theme.palette.primary.main,
+      background: "rgba(91,141,239,0.12)",
+      "&:hover": { background: "rgba(91,141,239,0.18)" },
     },
     alert: {
       marginBottom: theme.spacing(2)
     },
+    // the lights, as cards, as many in a row as the window has room for
+    grid: {
+      display: "grid",
+      gridTemplateColumns: "repeat(auto-fill, minmax(236px, 1fr))",
+      gap: theme.spacing(1.5),
+      alignItems: "stretch",
+    },
   }
 })
-
-const countConnectedTallies = tallies => {
-  if(!tallies) { return null }
-  return tallies.reduce((count, tally) => count + (Tally.fromJson(tally).isConnected() ? 1 : 0), 0)
-}
 
 // in the order of the switcher's inputs (see lib/tallyOrder), so the page reads like the switcher
 const createTallyList = (tallies: Tally[]|null, channels: Channel[], showDisconnected: boolean, showUnpatched: boolean) => {
@@ -89,30 +92,26 @@ const IndexPage = () => {
     setShowUnpatched(!showUnpatched)
   }
 
-  const nrConnectedTallies = countConnectedTallies(tallies)
+
+  const total = rawTallies ? rawTallies.length : 0
+  const hidden = total - (tallies ? tallies.length : 0)
 
   return (
     <Layout testId="index">
-      <div className={classes.buttons}>
-        <ButtonGroup size="small" variant="contained">
-          <Button data-testid="toggle-disconnected" className={classes.button} color={showDisconnected ? "primary" : "default"} onClick={toggleDisconnected}>Show Disconnected</Button>
-          <Button data-testid="toggle-unpatched" className={classes.button} color={showUnpatched ? "primary" : "default"} onClick={toggleUnpatched}>Show Unpatched</Button>
-          <Tooltip title={"Hub " + (isHubConnected ? "connected" : "disconnected")}>
-            <Button data-testid="hub-connected" className={classes.button} color="default" variant="outlined"><DesktopWindowsIcon className={classes.buttonIcon} /> {isHubConnected ? 1 : 0}</Button>
-          </Tooltip>
-          <Tooltip title={"Video Mixer " + (isMixerConnected ? "connected" : "disconnected")}>
-            <Button data-testid="mixer-connected" className={classes.button} color="default" variant="outlined"><ServerIcon className={classes.buttonIcon} /> {isMixerConnected ? 1 : 0}</Button>
-          </Tooltip>
-          <Tooltip title={nrConnectedTallies + " connected tallies"}>
-            <Button data-testid="tallies-connected" className={classes.button} color="default" variant="outlined"><WifiIcon className={classes.buttonIcon} /> {nrConnectedTallies === null ? "?" : nrConnectedTallies}</Button>
-          </Tooltip>
-          <Button data-testid="add-light" className={classes.button} color="primary" component={RouterLink} to="/setup/light"><AddIcon className={classes.buttonIcon} /> Add a light</Button>
-          <AddPhoneButton color="primary" className={classes.button} />
-        </ButtonGroup>
-        <ButtonGroup size="small" variant="contained" className={classes.tools}>
-          <PreServiceCheck />
-          <Dimmer />
-        </ButtonGroup>
+      <PageHeader title="Lights"
+        detail={rawTallies === null ? "Waiting for the hub…" : total === 0 ? "No lights yet. Build one, or add a phone." : <>
+          <span data-testid="lights-count">{rawTallies.filter(t => t.isActive()).length} of {total} on</span>
+          {hidden > 0 ? ` · ${hidden} hidden` : ""} · in the order of the switcher's inputs
+        </>}
+        actions={<>
+          <AddPhoneButton variant="outlined" />
+          <Button variant="contained" color="primary" component={RouterLink} to="/setup/light" startIcon={<AddIcon />} data-testid="add-light">Build a light</Button>
+        </>} />
+      <div className={classes.filters}>
+        <Button size="small" variant="outlined" className={[classes.filter, showDisconnected ? classes.filterOn : ""].join(" ")} aria-pressed={showDisconnected}
+          startIcon={showDisconnected ? <CheckIcon /> : undefined} onClick={toggleDisconnected} data-testid="toggle-disconnected">Offline lights</Button>
+        <Button size="small" variant="outlined" className={[classes.filter, showUnpatched ? classes.filterOn : ""].join(" ")} aria-pressed={showUnpatched}
+          startIcon={showUnpatched ? <CheckIcon /> : undefined} onClick={toggleUnpatched} data-testid="toggle-unpatched">Lights with no input</Button>
       </div>
       { isHubConnected && otherHubs.length > 0 && (
         <Alert severity="error" className={classes.alert} data-testid="other-hubs">
@@ -143,10 +142,10 @@ const IndexPage = () => {
           <Typography>We will try to reconnect automatically, but you might also try to reload the page.</Typography>
         </Alert>
       )}
-      <Box display="flex" flexWrap="wrap" justifyContent="flex-start" alignItems="stretch" alignContent="flex-start"><>
-        {tallies ? tallies.map(tally => <TallyComponent tally={tally} key={tally.name} />) : "" /* @TODO: loading */}
+      <div className={classes.grid} data-testid="lights-grid">
+        {tallies ? tallies.map(tally => <TallyComponent tally={tally} key={`${tally.type}-${tally.name}`} />) : ""}
         <TallyCreate />
-      </></Box>
+      </div>
     </Layout>
   )
 }

@@ -44,7 +44,7 @@ function FormDialog(props: FormDialogProps) {
         onSubmit && onSubmit()
       }}>
         <DialogTitle className={classes.title} disableTypography={true}>
-          <Typography variant="h1">{label}</Typography>
+          <Typography variant="h2" style={{ fontSize: "1.2rem", fontWeight: 700 }}>{label}</Typography>
           <IconButton aria-label="Close Dialog" onClick={onClose}>
             <CloseIcon />
           </IconButton>

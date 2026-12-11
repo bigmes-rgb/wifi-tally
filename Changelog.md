@@ -3,6 +3,12 @@
 This is the `bigmes-rgb/wifi-tally` fork. Releases are published on this repository's
 [Releases page](https://github.com/bigmes-rgb/wifi-tally/releases) instead of npmjs.com.
 
+* [FEATURE] Run everything from OBS. The hub has a new look, the same as the X70 Head window in OBS: a top bar
+  with the switcher and the tools for the service on every page, and the pages listed at the left (Lights, Health, Switcher & settings, Build a light, Flasher, First-time setup). Add the hub to OBS as a
+  second custom browser dock and float it for a window of its own: the new "Use in OBS" page gives both docks'
+  names and addresses, ready to copy, and the three steps. Narrow, the page list keeps its icons only, so it works
+  as a dock too. The light cards, the dock and every dialog share the same colours. On air and next are said once,
+  on the lights themselves (red and LIVE, green and NEXT): the dock no longer repeats them in two cards above.
 * [FEATURE] ACC Tally starts with Windows, so the lights find their hub without anyone opening it. On from the
   first start of the installed app; "Start with Windows" in the tray menu turns it off.
 * [FEATURE] Lights rest dark instead of blinking blue at the camera operators when nothing is happening:

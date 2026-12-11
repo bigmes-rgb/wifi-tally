@@ -242,26 +242,14 @@ test("lights switched off are said in the dock's strip, even though dimming is n
   expect(screen.queryByTestId("dock-strip")).toBeNull()
 })
 
-test("on air and next at the top, by the lights on them; each row says LIVE or NEXT; a count of the lights on", () => {
+test("each row says LIVE or NEXT, said once: no second on-air line above the rows; a count of the lights on", () => {
   open()
   hubSays()
   lights(light("Cam 1", "1"), light("Cam 2", "2"), light("Gone", "3", ConnectionState.DISCONNECTED))
-  expect(screen.getByTestId("dock-live-program").textContent).toBe("On airCam 2Channel 2")
-  expect(screen.getByTestId("dock-live-preview").textContent).toBe("NextCam 1Wide")
   expect(screen.getByTestId("dock-Cam 2").textContent).toContain("live")
   expect(screen.getByTestId("dock-Cam 1").textContent).toContain("next")
-  expect(screen.getByTestId("dock-count").textContent).toBe("2 of 3 on")
-  // an input on air with no light on it is named by the input
-  act(() => { server.emitServerEvent('program.state', { programs: ["3"], previews: [] }) })
-  expect(screen.getByTestId("dock-live-program").textContent).toBe("On airGoneChannel 3")
-  act(() => { server.emitServerEvent('program.state', { programs: ["4"], previews: [] }) })
-  expect(screen.getByTestId("dock-live-program").textContent).toContain("No light on this input")
-  // no switcher: nothing to say on air
-  act(() => {
-    server.emitServerEvent('mixer.state', { isConnected: false, problem: "No Roland V-8HD found on USB." })
-    server.emitServerEvent('program.state', { programs: null, previews: null })
-  })
   expect(screen.queryByTestId("dock-live")).toBeNull()
+  expect(screen.getByTestId("dock-count").textContent).toBe("2 of 3 on")
 })
 
 test("all lights off: said plainly, with a button that turns them back on", () => {
