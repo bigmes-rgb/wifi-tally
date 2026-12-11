@@ -241,3 +241,62 @@ test("lights switched off are said in the dock's strip, even though dimming is n
   act(() => { server.emitServerEvent('config.state.lightsOff', false) })
   expect(screen.queryByTestId("dock-strip")).toBeNull()
 })
+
+test("on air and next at the top, by the lights on them; each row says LIVE or NEXT; a count of the lights on", () => {
+  open()
+  hubSays()
+  lights(light("Cam 1", "1"), light("Cam 2", "2"), light("Gone", "3", ConnectionState.DISCONNECTED))
+  expect(screen.getByTestId("dock-live-program").textContent).toBe("On airCam 2Channel 2")
+  expect(screen.getByTestId("dock-live-preview").textContent).toBe("NextCam 1Wide")
+  expect(screen.getByTestId("dock-Cam 2").textContent).toContain("live")
+  expect(screen.getByTestId("dock-Cam 1").textContent).toContain("next")
+  expect(screen.getByTestId("dock-count").textContent).toBe("2 of 3 on")
+  // an input on air with no light on it is named by the input
+  act(() => { server.emitServerEvent('program.state', { programs: ["3"], previews: [] }) })
+  expect(screen.getByTestId("dock-live-program").textContent).toBe("On airGoneChannel 3")
+  act(() => { server.emitServerEvent('program.state', { programs: ["4"], previews: [] }) })
+  expect(screen.getByTestId("dock-live-program").textContent).toContain("No light on this input")
+  // no switcher: nothing to say on air
+  act(() => {
+    server.emitServerEvent('mixer.state', { isConnected: false, problem: "No Roland V-8HD found on USB." })
+    server.emitServerEvent('program.state', { programs: null, previews: null })
+  })
+  expect(screen.queryByTestId("dock-live")).toBeNull()
+})
+
+test("all lights off: said plainly, with a button that turns them back on", () => {
+  const sent: any[] = []
+  server.onServerEvent('config.change.lightsOff', (...args: any[]) => sent.push(args))
+  open()
+  hubSays()
+  lights(light("Cam 1", "1"))
+  expect(screen.queryByTestId("dock-off")).toBeNull()
+  act(() => { server.emitServerEvent('config.state.lightsOff', true) })
+  expect(screen.getByTestId("dock-off").textContent).toContain("All lights are off.")
+  fireEvent.click(screen.getByTestId("dock-off-turn-on"))
+  expect(sent).toEqual([[false]])
+})
+
+test("the top bar names the switcher, green while it follows it and red when it does not", () => {
+  open()
+  hubSays()
+  lights(light("Cam 1", "1"))
+  act(() => { server.emitServerEvent('config.state.mixer', { mixerName: "atem", allowedMixers: ["atem"] }) })
+  expect(screen.getByTestId("dock-mixer").textContent).toBe("ATEM")
+  expect(screen.getByTestId("dock-mixer").getAttribute("data-connected")).toBe("true")
+  act(() => { server.emitServerEvent('mixer.state', { isConnected: false, problem: "ATEM not found" }) })
+  expect(screen.getByTestId("dock-mixer").getAttribute("data-connected")).toBe("false")
+  act(() => { server.emitServerEvent('config.state.mixer', { mixerName: "null", allowedMixers: ["null"] }) })
+  expect(screen.getByTestId("dock-mixer").textContent).toBe("No switcher")
+})
+
+test("a row flashes from the keyboard too, and says FLASH while its light does", () => {
+  const flashed: any[] = []
+  server.onServerEvent('tally.highlight', (...args: any[]) => flashed.push(args))
+  open()
+  hubSays()
+  lights(light("Cam 3", "3"))
+  fireEvent.keyDown(screen.getByTestId("dock-Cam 3"), { key: "Enter" })
+  expect(flashed).toEqual([["Cam 3", "udp", WALK_FLASH_MS]])
+  expect(screen.getByTestId("dock-Cam 3").textContent).toContain("flash")
+})
