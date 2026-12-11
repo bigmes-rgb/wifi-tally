@@ -1,5 +1,5 @@
 import React from 'react'
-import { fade, makeStyles, Tooltip, useMediaQuery } from '@material-ui/core'
+import { makeStyles, Tooltip, useMediaQuery } from '@material-ui/core'
 import { Link as RouterLink, useLocation } from 'react-router-dom'
 import EmojiObjectsOutlinedIcon from '@material-ui/icons/EmojiObjectsOutlined'
 import FavoriteBorderIcon from '@material-ui/icons/FavoriteBorder'
@@ -18,13 +18,11 @@ import useMixerInfo, { useMixerProblem } from '../../hooks/useMixerInfo'
 import { useDimmer, useLightsOff, useMixerNameConfiguration } from '../../hooks/useConfiguration'
 import useTallies from '../../hooks/useTallies'
 import useChannels from '../../hooks/useChannels'
-import useProgramPreview from '../../hooks/useProgramPreview'
 import useLightHealth from '../../hooks/useLightHealth'
 import useOtherHubs from '../../hooks/useOtherHubs'
 import useHubInfo from '../../hooks/useHubInfo'
 import Channel from '../../domain/Channel'
-import { Tally } from '../../domain/Tally'
-import { channelLabel, preServiceFindings, verdict } from '../../lib/preService'
+import { preServiceFindings, verdict } from '../../lib/preService'
 import { orderTallies } from '../../lib/tallyOrder'
 import { AMBER, BG, BLUE, DM, GREEN, LN, RED, S2, S3, TX } from './palette'
 
@@ -51,7 +49,7 @@ const useStyles = makeStyles(theme => ({
     overflow: "hidden",
   },
 
-  // ---- the top bar: who we are, what is on air, the switcher, and the tools for the service
+  // ---- the top bar: who we are, the switcher, and the tools for the service (on air and next are on the lights)
   bar: {
     display: "flex",
     alignItems: "center",
@@ -80,21 +78,6 @@ const useStyles = makeStyles(theme => ({
   brandText: { display: "flex", flexDirection: "column", lineHeight: 1.2 },
   brandName: { fontSize: "1.05rem", fontWeight: 700, letterSpacing: "0.02em", whiteSpace: "nowrap" },
   brandHub: { fontSize: "0.7rem", color: DM, whiteSpace: "nowrap", [NARROW]: { display: "none" } },
-  sep: { width: 1, height: 32, background: LN, flexShrink: 0, [NARROW]: { display: "none" } },
-
-  // on air and next, as the switcher has them: the two answers wanted at a glance, on every page
-  live: { display: "flex", alignItems: "center", gap: 8, minWidth: 0, flex: "0 1 auto", [NARROW]: { display: "none" } },
-  liveChip: {
-    display: "flex", alignItems: "center", gap: 9, minWidth: 0,
-    padding: "5px 12px", borderRadius: 8,
-    border: "1px solid " + LN, background: S2,
-  },
-  liveProgram: { borderColor: fade(RED, 0.6), background: `linear-gradient(160deg, ${fade(RED, 0.34)}, ${fade(RED, 0.14)})` },
-  livePreview: { borderColor: fade(GREEN, 0.5), background: `linear-gradient(160deg, ${fade(GREEN, 0.26)}, ${fade(GREEN, 0.1)})` },
-  liveLabel: { display: "flex", alignItems: "center", fontSize: "0.62rem", fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", opacity: 0.85, flexShrink: 0, whiteSpace: "nowrap" },
-  liveDot: { display: "inline-block", width: 7, height: 7, borderRadius: 4, background: RED, marginRight: 6, animation: "$blink 1.6s ease-in-out infinite" },
-  liveName: { fontSize: "0.9rem", fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 },
-  liveQuiet: { fontSize: "0.85rem", color: DM, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
 
   spacer: { flexGrow: 1 },
   mixer: {
@@ -203,13 +186,6 @@ const NAV: (NavItem | string)[] = [
   { to: "/obs", label: "Use in OBS", icon: ViewQuiltOutlinedIcon, testId: "nav-obs", on: p => p.startsWith("/obs") },
 ]
 
-// the names of the lights on these inputs, else the inputs' own names
-export function onInputs(ids: string[] | null, tallies: Tally[], channels: Channel[]): { words: string, any: boolean } {
-  if (!ids || ids.length === 0) return { words: "Nothing", any: false }
-  const lights = tallies.filter(t => t.isPatched() && ids.includes(t.channelId as string)).map(t => t.name)
-  return { words: lights.length > 0 ? lights.join(", ") : ids.map(id => channelLabel(id, channels)).join(", "), any: true }
-}
-
 type LayoutProps = {
   testId: string // this makes it easy in tests to tell which page is shown
   children?: React.ReactNode
@@ -227,7 +203,6 @@ const Layout = ({ testId, children }: LayoutProps) => {
   const mixerName = useMixerNameConfiguration()
   const channels: Channel[] = useChannels() || []
   const tallies = orderTallies(useTallies() || [], channels)
-  const [programs, previews] = useProgramPreview()
   const health = useLightHealth()
   const otherHubs = useOtherHubs()
   const hub = useHubInfo()
@@ -243,8 +218,6 @@ const Layout = ({ testId, children }: LayoutProps) => {
   const switcherOn = mixerConnected === true
   const hasSwitcher = mixerName !== "null"
   const mixerWords = mixerName ? (MIXER_SHORT[mixerName] || mixerName) : undefined
-  const program = onInputs(programs, tallies, channels)
-  const preview = onInputs(previews, tallies, channels)
 
   return (<div className={classes.root} data-testid={`page-${testId}`}>
     <header className={classes.bar}>
@@ -260,21 +233,6 @@ const Layout = ({ testId, children }: LayoutProps) => {
           <span className={classes.brandHub}>{!isHubConnected ? "Hub disconnected" : hub?.hostname ? `Hub on ${hub.hostname}` : "Hub"}</span>
         </span>
       </RouterLink>
-      <span className={classes.sep} />
-      {isHubConnected && switcherOn && hasSwitcher && programs !== null
-        ? <div className={classes.live} data-testid="hub-live">
-          <span className={[classes.liveChip, program.any ? classes.liveProgram : ""].join(" ")} data-testid="hub-live-program">
-            <span className={classes.liveLabel}>{program.any && <span className={classes.liveDot} />}On air</span>
-            <span className={classes.liveName}>{program.words}</span>
-          </span>
-          <span className={[classes.liveChip, preview.any ? classes.livePreview : ""].join(" ")} data-testid="hub-live-preview">
-            <span className={classes.liveLabel}>Next</span>
-            <span className={classes.liveName}>{preview.words}</span>
-          </span>
-        </div>
-        : <div className={classes.live}><span className={classes.liveQuiet} data-testid="hub-live-quiet">
-          {!isHubConnected ? "Reconnecting to the hub…" : !hasSwitcher ? "No switcher chosen: the lights show blue" : `Waiting for the ${mixerWords || "switcher"}…`}
-        </span></div>}
       <span className={classes.spacer} />
       {isHubConnected && mixerWords && <Tooltip title={!hasSwitcher ? "No switcher chosen. Choose one in Switcher & settings." : switcherOn ? `Following the ${mixerWords} switcher` : (mixerProblem || `The ${mixerWords} switcher is not connected`)}>
         <RouterLink to="/config" className={classes.mixer} data-testid="mixer-connected" data-connected={switcherOn && hasSwitcher}>

@@ -200,29 +200,6 @@ const useStyles = makeStyles(theme => ({
   },
   offButton: { flexShrink: 0, background: RED, color: "#fff", boxShadow: "none", "&:hover": { background: "#e04a40", boxShadow: "none" } },
 
-  // on air and next, the two answers wanted at a glance
-  live: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, flexShrink: 0 },
-  liveCard: {
-    minWidth: 0,
-    padding: "7px 10px 8px",
-    borderRadius: 8,
-    background: surface,
-    border: "1px solid " + line,
-  },
-  liveProgram: { background: "linear-gradient(160deg, rgba(255,93,82,0.38), rgba(255,93,82,0.16))", borderColor: "rgba(255,93,82,0.6)" },
-  livePreview: { background: "linear-gradient(160deg, rgba(76,208,138,0.30), rgba(76,208,138,0.12))", borderColor: "rgba(76,208,138,0.55)" },
-  liveNone: { gridColumn: "1 / -1", color: theme.palette.text.secondary },
-  liveLabel: {
-    display: "flex", alignItems: "center", gap: 5,
-    fontSize: "0.58rem", fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", opacity: 0.85,
-  },
-  liveDot: { width: 6, height: 6, borderRadius: 3, background: "currentColor" },
-  liveDotOn: { background: RED, animation: "$blink 1.6s ease-in-out infinite" },
-  liveName: {
-    marginTop: 2, fontSize: "0.88rem", fontWeight: 700, lineHeight: 1.25,
-    whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
-  },
-  liveInput: { fontSize: "0.66rem", opacity: 0.75, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
 
   section: {
     display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8,
@@ -347,27 +324,14 @@ const useStyles = makeStyles(theme => ({
   },
   hint: { opacity: 0.7, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 },
 
-  // a wide, low dock (a strip under the preview): on air and next to the left, the lights beside them
-  "@media (min-width: 560px)": {
-    body: { display: "grid", gridTemplateColumns: "minmax(170px, 230px) 1fr", gridTemplateRows: "auto auto 1fr", alignContent: "start" },
-    wideFull: { gridColumn: "1 / -1" },
-    live: { gridColumn: "1", gridRow: "span 2", gridTemplateColumns: "1fr", alignContent: "start" },
-    lights: { gridColumn: "2", gridRow: "span 2" },
-  },
   // a low dock: the essentials only
   "@media (max-height: 300px)": {
     foot: { display: "none" },
     section: { display: "none" },
-    liveInput: { display: "none" },
-    liveCard: { padding: "5px 10px 6px" },
     body: { gap: 6, padding: 6 },
     strip: { padding: "4px 8px" },
     row: { minHeight: 34, padding: "3px 4px 3px 13px" },
-    // the rows say LIVE and NEXT already
-    live: { display: "none" },
-    lights: { gridColumn: "1 / -1" },
   },
-  wideFull: {},
   // nothing to say: no gap either
   slot: { "&:empty": { display: "none" } },
   lights: { display: "flex", flexDirection: "column", gap: 6, minWidth: 0 },
@@ -450,22 +414,6 @@ function DockPage() {
   const switcherOn = mixerConnected === true
   const hasSwitcher = mixerName !== "null"
 
-  // on air and next: the inputs, and the lights on them
-  const onInputs = (ids: string[] | null) => (ids || []).map(id => ({
-    id, label: channelLabel(id, channels), lights: tallies.filter(t => t.channelId === id).map(t => t.name),
-  }))
-  const liveCard = (kind: "program" | "preview", ids: string[] | null) => {
-    const inputs = onInputs(ids)
-    const lit = inputs.flatMap(i => i.lights)
-    return <div className={[classes.liveCard, kind === "program" ? classes.liveProgram : classes.livePreview].join(" ")} data-testid={`dock-live-${kind}`}>
-      <div className={classes.liveLabel}>
-        <span className={[classes.liveDot, kind === "program" ? classes.liveDotOn : ""].join(" ")} />{kind === "program" ? "On air" : "Next"}
-      </div>
-      <div className={classes.liveName}>{inputs.length === 0 ? "—" : lit.length > 0 ? lit.join(", ") : inputs.map(i => i.label).join(", ")}</div>
-      <div className={classes.liveInput}>{inputs.length === 0 ? "Nothing" : lit.length > 0 ? inputs.map(i => i.label).join(", ") : "No light on this input"}</div>
-    </div>
-  }
-
   return <ThemeProvider theme={dockTheme}><div className={classes.root} data-testid="dock">
     <div className={classes.bar}>
       <div className={classes.brand}>
@@ -491,15 +439,15 @@ function DockPage() {
     </div>
     <div className={classes.body}>
       {!isHubConnected
-        ? <div className={[classes.strip, classes.stripFail, classes.wideFull].join(" ")} data-testid="dock-strip" data-status="fail"><SyncProblemIcon fontSize="small" /><span>Hub disconnected. Reconnecting…</span></div>
-        : worst && <div className={[classes.strip, worst.status === "fail" ? classes.stripFail : classes.stripWarn, classes.wideFull].join(" ")} onClick={() => setOpenCheck(n => n + 1)} data-testid="dock-strip" data-status={worst.status} role="button" tabIndex={0}
+        ? <div className={[classes.strip, classes.stripFail].join(" ")} data-testid="dock-strip" data-status="fail"><SyncProblemIcon fontSize="small" /><span>Hub disconnected. Reconnecting…</span></div>
+        : worst && <div className={[classes.strip, worst.status === "fail" ? classes.stripFail : classes.stripWarn].join(" ")} onClick={() => setOpenCheck(n => n + 1)} data-testid="dock-strip" data-status={worst.status} role="button" tabIndex={0}
           onKeyDown={e => { if (e.key === "Enter" || e.key === " ") setOpenCheck(n => n + 1) }}>
           {worst.status === "fail" ? <ErrorIcon fontSize="small" /> : <WarningIcon fontSize="small" />}
           <span>{worst.title}{attention.length > 1 ? ` · ${summary.title}` : ""}</span>
           <ChevronRightIcon fontSize="small" className={classes.stripChevron} />
         </div>}
-      <div className={[classes.wideFull, classes.slot].join(" ")}><AppUpdateNotice compact /></div>
-      {isHubConnected && lightsOff && <div className={[classes.offCard, classes.wideFull].join(" ")} data-testid="dock-off">
+      <div className={classes.slot}><AppUpdateNotice compact /></div>
+      {isHubConnected && lightsOff && <div className={[classes.offCard].join(" ")} data-testid="dock-off">
         <PowerSettingsNewIcon fontSize="small" />
         <span><strong>All lights are off.</strong> The cameras show nothing.</span>
         <Button size="small" variant="contained" className={classes.offButton} onClick={() => socket.emit('config.change.lightsOff', false)} data-testid="dock-off-turn-on">Turn on</Button>
@@ -509,7 +457,6 @@ function DockPage() {
         : tallies.length === 0
           ? <Typography className={classes.empty} data-testid="dock-empty">No lights yet. Add them on the hub's Tallies page, or add a phone with the button at the top.</Typography>
           : <>
-            {switcherOn && programs !== null && <div className={[classes.live, lightsOff ? classes.listOff : ""].join(" ")} data-testid="dock-live">{liveCard("program", programs)}{liveCard("preview", previews)}</div>}
             <div className={classes.lights}>
               <div className={classes.section}><span>Lights</span><span className={classes.sectionCount} data-testid="dock-count">{online} of {tallies.length} on</span></div>
               {/* lights switched off: the rows still follow the switcher, faded, since the lights themselves are dark */}

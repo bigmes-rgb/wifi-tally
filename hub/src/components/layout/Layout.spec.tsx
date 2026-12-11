@@ -26,21 +26,17 @@ const open = (path: string, page = <Layout testId="x"><div /></Layout>) => rende
 beforeEach(() => { server.connected = true })
 afterEach(() => { server.cleanUp(); server.connected = false })
 
-test("the top bar says what is on air and next, by the lights' names, and which switcher it follows", () => {
+test("the top bar says which switcher the lights follow, and when it is gone; on air and next stay on the lights", () => {
   open("/")
   hubSays()
-  expect(screen.getByTestId("hub-live-program").textContent).toContain("Cam 2")
-  expect(screen.getByTestId("hub-live-preview").textContent).toContain("Cam 1")
   expect(screen.getByTestId("mixer-connected").textContent).toBe("ATEM")
   expect(screen.getByTestId("mixer-connected").getAttribute("data-connected")).toBe("true")
   expect(screen.getByTestId("hub-connected").getAttribute("data-connected")).toBe("true")
-  // the switcher gone: no on air to show, and the pill says so
+  expect(screen.queryByText("On air")).toBeNull()
   act(() => {
     server.emitServerEvent('mixer.state', { isConnected: false, problem: "No ATEM answers at 192.168.1.240." })
     server.emitServerEvent('program.state', { programs: null, previews: null })
   })
-  expect(screen.queryByTestId("hub-live")).toBeNull()
-  expect(screen.getByTestId("hub-live-quiet").textContent).toBe("Waiting for the ATEM…")
   expect(screen.getByTestId("mixer-connected").getAttribute("data-connected")).toBe("false")
 })
 
