@@ -10,11 +10,21 @@ const useStyles = makeStyles(theme => {
     header: {
       display: "flex",
       justifyContent: "space-between",
-      padding: theme.spacing(1, 2),
-      borderBottom: "1px solid " + theme.palette.background.default,
+      alignItems: "center",
+      gap: theme.spacing(1),
+      minHeight: 56,
+      padding: theme.spacing(1, 1.5, 1, 2.5),
+      borderBottom: "1px solid " + theme.palette.divider,
+    },
+    title: {
+      margin: 0,
+      fontSize: "1.15rem",
+      fontWeight: 700,
+      letterSpacing: "0.005em",
+      lineHeight: 1.3,
     },
     content: (props: any) => ({
-      padding: theme.spacing(2, props.contentPadding || 2),
+      padding: theme.spacing(2, props.contentPadding || 2.5),
     })
   }
 })
@@ -38,7 +48,7 @@ function MiniPage({ title, addHeaderContent, contentPadding, testId, maxWidth = 
     <Container className={classes.root} maxWidth={maxWidth} data-testid={testId}>
       <Paper>
         <div className={classes.header}>
-          <Typography variant="h1">{title}</Typography>
+          <Typography variant="h2" className={classes.title}>{title}</Typography>
           {addHeaderContent}
         </div>
         <div className={classes.content}>{children}</div>

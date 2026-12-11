@@ -3,7 +3,7 @@ import { Alert } from '@material-ui/lab'
 import React, { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import { LightHealthDetails } from '../components/health/LightHealthView'
-import Layout from '../components/layout/Layout'
+import Layout, { PageHeader } from '../components/layout/Layout'
 import { UdpTally } from '../domain/Tally'
 import useChannels from '../hooks/useChannels'
 import useLightHealth from '../hooks/useLightHealth'
@@ -13,15 +13,13 @@ import { channelLabel } from '../lib/preService'
 import { orderTallies } from '../lib/tallyOrder'
 
 const useStyles = makeStyles(theme => ({
-  intro: { marginBottom: theme.spacing(2), display: "flex", alignItems: "center", flexWrap: "wrap", gap: theme.spacing(1, 2) },
-  introText: { flexGrow: 1, minWidth: 240 },
   clear: { marginLeft: theme.spacing(1), padding: theme.spacing(0, 1), minWidth: 0 },
-  grid: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: theme.spacing(2), alignItems: "start" },
-  card: { padding: theme.spacing(2) },
+  grid: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: theme.spacing(1.5), alignItems: "start" },
+  card: { padding: theme.spacing(2, 2.25) },
   cardHead: { display: "flex", alignItems: "baseline", gap: theme.spacing(1), marginBottom: theme.spacing(1.5) },
-  name: { fontSize: "1.1rem", fontWeight: 600 },
+  name: { fontSize: "1.05rem", fontWeight: 700 },
   input: { color: theme.palette.text.secondary, flexGrow: 1 },
-  state: { fontSize: "0.75rem", textTransform: "uppercase", letterSpacing: "0.06em" },
+  state: { fontSize: "0.68rem", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em" },
   online: { color: theme.palette.success.main },
   away: { color: theme.palette.warning.main },
   note: { marginTop: theme.spacing(3) },
@@ -45,19 +43,17 @@ function HealthPage() {
   }, [hash, ready])
 
   return <Layout testId="health">
-    <Typography variant="h4" component="h1" gutterBottom>Light health</Typography>
-    <div className={classes.intro}>
-      <Typography className={classes.introText} color="textSecondary" data-testid="health-summary">
+    <PageHeader title="Health" detailTestId="health-summary"
+      detail={<>
         {lights.length === 0 ? "No lights yet."
           : needLook.length === 0 ? "All lights running well."
             : `${needLook.length === 1 ? `${needLook[0].name} needs` : `${needLook.length} lights need`} a look.`}
         {" "}Why a light went away is worked out from what it tells the hub when it comes back.
-      </Typography>
-      {clearable.length > 0 && <Button variant="outlined" size="small" onClick={() => socket.emit('health.clear')} data-testid="health-clear-all"
+      </>}
+      actions={clearable.length > 0 && <Button variant="outlined" size="small" onClick={() => socket.emit('health.clear')} data-testid="health-clear-all"
         title="The lights are fine now: stop warning about what already happened. It stays listed below.">
         Clear all warnings
-      </Button>}
-    </div>
+      </Button>} />
     <div className={classes.grid}>
       {lights.map(t => {
         const h = health?.get(t.name)
@@ -72,7 +68,7 @@ function HealthPage() {
         </Paper>
       })}
     </div>
-    <Alert severity="info" variant="outlined" className={classes.note}>
+    <Alert severity="info" className={classes.note}>
       The lights cannot measure their supply voltage. What they can say is why they restarted: a restart "as if switched
       on" that nobody asked for is what a power dip looks like, the more so when it happens the moment the light goes
       on air and its LEDs draw the most current. The Wi-Fi signal and memory show after "Update lights".

@@ -36,6 +36,8 @@ import useSocketInfo from '../hooks/useSocketInfo'
 import useTallies from '../hooks/useTallies'
 import { channelLabel, preServiceFindings, verdict } from '../lib/preService'
 import { orderTallies } from '../lib/tallyOrder'
+import { AMBER, BG, GREEN, LN, RED, S2, S3 } from '../components/layout/palette'
+import { MIXER_SHORT } from '../components/layout/Layout'
 
 // The main theme sets its type for a desktop screen (about 18 px body text). A dock inside OBS is a few hundred
 // pixels wide, and Windows' display scaling makes every pixel bigger again, so the dock and everything that opens
@@ -90,16 +92,8 @@ export function tileState(tally: Tally, programs: string[] | null, previews: str
   return "idle"
 }
 
-// the switchers by their short names, for the dock's top bar
-const MIXER_SHORT: Record<string, string> = {
-  atem: "ATEM", obs: "OBS", vmix: "vMix", rolandV8HD: "V-8HD", rolandV60HD: "V-60HD", mock: "Mock", test: "Test", null: "No switcher",
-}
-
-const RED = "#e74c3c"
-const GREEN = "#00bc8c"
-const AMBER = "#f39c12"
-const surface = "#2a2a2a"
-const line = "rgba(255,255,255,0.08)"
+const surface = S2
+const line = LN
 
 const useStyles = makeStyles(theme => ({
   "@keyframes pulse": {
@@ -112,7 +106,7 @@ const useStyles = makeStyles(theme => ({
     height: "100vh",
     display: "flex",
     flexDirection: "column",
-    background: "#1c1c1c",
+    background: BG,
     color: theme.palette.text.primary,
     overflow: "hidden",
   },
@@ -124,7 +118,7 @@ const useStyles = makeStyles(theme => ({
     gap: 8,
     padding: "6px 6px 6px 10px",
     minHeight: 40,
-    background: "#232323",
+    background: "#12151b",
     borderBottom: "1px solid " + line,
     flexShrink: 0,
   },
@@ -132,7 +126,7 @@ const useStyles = makeStyles(theme => ({
   mark: {
     position: "relative",
     width: 20, height: 20, borderRadius: 6, flexShrink: 0,
-    background: "linear-gradient(145deg, #4a7bab, #2c4a6b)",
+    background: "linear-gradient(145deg, #5b8def, #2f4f8f)",
     display: "flex", alignItems: "center", justifyContent: "center",
     fontSize: 11, fontWeight: 700, color: "#fff", letterSpacing: 0,
   },
@@ -140,7 +134,7 @@ const useStyles = makeStyles(theme => ({
   // the hub's connection: a dot on the mark
   dot: {
     position: "absolute", right: -3, bottom: -3,
-    width: 9, height: 9, borderRadius: 5, border: "2px solid #232323",
+    width: 9, height: 9, borderRadius: 5, border: "2px solid #12151b",
     background: GREEN,
   },
   dotOff: { background: RED, animation: "$blink 1.2s ease-in-out infinite" },
@@ -165,7 +159,7 @@ const useStyles = makeStyles(theme => ({
   checkWrap: { position: "relative", display: "inline-flex" },
   checkDot: {
     position: "absolute", top: 4, right: 4, width: 7, height: 7, borderRadius: 4,
-    border: "1.5px solid #232323", pointerEvents: "none",
+    border: "1.5px solid #12151b", pointerEvents: "none",
   },
 
   body: {
@@ -193,8 +187,8 @@ const useStyles = makeStyles(theme => ({
     "& > span": { flexGrow: 1, minWidth: 0 },
     "& svg": { flexShrink: 0 },
   },
-  stripFail: { background: "rgba(231,76,60,0.16)", border: "1px solid rgba(231,76,60,0.55)", color: "#ffb3aa", "& svg": { color: RED } },
-  stripWarn: { background: "rgba(243,156,18,0.13)", border: "1px solid rgba(243,156,18,0.5)", color: "#ffd699", "& svg": { color: AMBER } },
+  stripFail: { background: "rgba(255,93,82,0.16)", border: "1px solid rgba(255,93,82,0.55)", color: "#ffb0a8", "& svg": { color: RED } },
+  stripWarn: { background: "rgba(255,179,71,0.13)", border: "1px solid rgba(255,179,71,0.5)", color: "#ffd9a0", "& svg": { color: AMBER } },
   stripChevron: { opacity: 0.7 },
   // all lights switched off: said plainly, with the way back
   offCard: {
@@ -204,7 +198,7 @@ const useStyles = makeStyles(theme => ({
     background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.16)",
     "& > span": { flexGrow: 1, minWidth: 0 },
   },
-  offButton: { flexShrink: 0, background: RED, color: "#fff", boxShadow: "none", "&:hover": { background: "#c0392b", boxShadow: "none" } },
+  offButton: { flexShrink: 0, background: RED, color: "#fff", boxShadow: "none", "&:hover": { background: "#e04a40", boxShadow: "none" } },
 
   // on air and next, the two answers wanted at a glance
   live: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, flexShrink: 0 },
@@ -215,8 +209,8 @@ const useStyles = makeStyles(theme => ({
     background: surface,
     border: "1px solid " + line,
   },
-  liveProgram: { background: "linear-gradient(160deg, rgba(231,76,60,0.38), rgba(231,76,60,0.16))", borderColor: "rgba(231,76,60,0.6)" },
-  livePreview: { background: "linear-gradient(160deg, rgba(0,188,140,0.30), rgba(0,188,140,0.12))", borderColor: "rgba(0,188,140,0.55)" },
+  liveProgram: { background: "linear-gradient(160deg, rgba(255,93,82,0.38), rgba(255,93,82,0.16))", borderColor: "rgba(255,93,82,0.6)" },
+  livePreview: { background: "linear-gradient(160deg, rgba(76,208,138,0.30), rgba(76,208,138,0.12))", borderColor: "rgba(76,208,138,0.55)" },
   liveNone: { gridColumn: "1 / -1", color: theme.palette.text.secondary },
   liveLabel: {
     display: "flex", alignItems: "center", gap: 5,
@@ -262,7 +256,7 @@ const useStyles = makeStyles(theme => ({
     border: "1px solid " + line,
     transition: "background-color 150ms, border-color 150ms, transform 80ms",
     outline: "none",
-    "&:hover": { background: "#323232" },
+    "&:hover": { background: S3 },
     "&:active": { transform: "scale(0.99)" },
     "&:focus-visible": { boxShadow: "0 0 0 2px " + theme.palette.info.main },
     // the stripe on the left: the light's colour right now
@@ -272,19 +266,19 @@ const useStyles = makeStyles(theme => ({
     },
   },
   program: {
-    background: "linear-gradient(90deg, rgba(231,76,60,0.42), rgba(231,76,60,0.2))", borderColor: "rgba(231,76,60,0.65)",
+    background: "linear-gradient(90deg, rgba(255,93,82,0.42), rgba(255,93,82,0.2))", borderColor: "rgba(255,93,82,0.65)",
     "&::before": { background: RED },
-    "&:hover": { background: "linear-gradient(90deg, rgba(231,76,60,0.5), rgba(231,76,60,0.26))" },
+    "&:hover": { background: "linear-gradient(90deg, rgba(255,93,82,0.5), rgba(255,93,82,0.26))" },
   },
   preview: {
-    background: "linear-gradient(90deg, rgba(0,188,140,0.32), rgba(0,188,140,0.14))", borderColor: "rgba(0,188,140,0.55)",
+    background: "linear-gradient(90deg, rgba(76,208,138,0.32), rgba(76,208,138,0.14))", borderColor: "rgba(76,208,138,0.55)",
     "&::before": { background: GREEN },
-    "&:hover": { background: "linear-gradient(90deg, rgba(0,188,140,0.4), rgba(0,188,140,0.2))" },
+    "&:hover": { background: "linear-gradient(90deg, rgba(76,208,138,0.4), rgba(76,208,138,0.2))" },
   },
   idle: {},
   unknown: { borderStyle: "dashed", borderColor: "rgba(255,255,255,0.18)" },
   unpatched: { borderStyle: "dashed", borderColor: "rgba(255,255,255,0.18)", color: theme.palette.text.secondary },
-  missing: { background: "rgba(243,156,18,0.12)", borderColor: "rgba(243,156,18,0.5)", "&::before": { background: AMBER } },
+  missing: { background: "rgba(255,179,71,0.12)", borderColor: "rgba(255,179,71,0.5)", "&::before": { background: AMBER } },
   offline: { background: "transparent", color: theme.palette.text.secondary, "&::before": { background: "rgba(255,255,255,0.08)" } },
   flashing: { animation: "$pulse 0.9s ease-out infinite", borderColor: "#fff" },
   text: { flex: "1 1 auto", minWidth: 0, display: "flex", flexDirection: "column" },

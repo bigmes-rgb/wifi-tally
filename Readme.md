@@ -40,6 +40,10 @@ input; a line at the top when something needs attention, which opens the pre-ser
 and the brightness in the bar above. Clicking a tile flashes that light, to tell which is which. ACC Tally
 must be running: the dock is a window onto it.
 
+The whole hub works inside OBS as well: add a second row named `ACC Tally Hub` with the URL
+`http://localhost:3000/` and float it for a window of its own, next to the X70 Head window. The hub's
+**Use in OBS** page has both names and addresses ready to copy.
+
 ## Features
 
 * WiFi Tally Light based on the ESP8266

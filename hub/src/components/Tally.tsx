@@ -14,47 +14,45 @@ import TallyMenu from './TallyMenu'
 import { HealthBadge } from './health/LightHealthView'
 import useLightHealth from '../hooks/useLightHealth'
 import { Link as RouterLink } from 'react-router-dom'
+import { AMBER, DM, GREEN, LN, LN2, RED, TX, levelFill, levelInk, levelLine, tint } from './layout/palette'
 
+
+const stripe = (colour: string) => ({ "&::before": { background: colour } })
 
 const useStyles = makeStyles(theme => {
     return {
         tally: {
-            border: "solid 1px " + theme.palette.grey[800],
-            width: "250px",
-            margin: theme.spacing(1),
-            backgroundColor: theme.palette.grey[700],
-            overflow: "hidden",
-        },
-        borderInPreview: {
-            borderColor: theme.palette.success.main,
-        },
-        borderInProgram: {
-            borderColor: theme.palette.error.main,
-        },
-        borderUnpatched: {
-            borderColor: theme.palette.grey[500],
-        },
-        bgInPreview: {
-            backgroundColor: theme.palette.success.main,
-        },
-        bgInProgram: {
-            backgroundColor: theme.palette.error.main,
-        },
-        bgUnpatched: {
-            backgroundColor: theme.palette.grey[500],
-        },
-        tallyHead: {
             display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            padding: theme.spacing(1, 1, 1, 2),
-            borderBottom: "1px solid " + theme.palette.grey[800],
+            flexDirection: "column",
+            overflow: "hidden",
+            minWidth: 0,
+            transition: "border-color 150ms",
         },
+        inProgram: { borderColor: fade(RED, 0.65) },
+        inPreview: { borderColor: fade(GREEN, 0.55) },
+        unpatched: { borderStyle: "dashed", borderColor: LN2 },
+        tallyHead: {
+            position: "relative",
+            display: "flex",
+            alignItems: "center",
+            gap: theme.spacing(1),
+            padding: theme.spacing(1.25, 0.5, 1.25, 2.25),
+            // the stripe on the left: the light's colour right now
+            "&::before": {
+                content: '""', position: "absolute", left: 7, top: 12, bottom: 12, width: 3, borderRadius: 2,
+                background: "rgba(255,255,255,0.14)",
+            },
+        },
+        headProgram: { background: tint(RED, 0.4, 0.16), ...stripe(RED) },
+        headPreview: { background: tint(GREEN, 0.3, 0.1), ...stripe(GREEN) },
+        headOffline: { color: DM, "&::before": { background: "rgba(255,255,255,0.06)" } },
         tallyHeadTitle:  {
+            flexGrow: 1,
             minWidth: 0,
         },
         tallyName: {
             fontSize: "1rem",
+            fontWeight: 700,
             lineHeight: 1.3,
             overflow: "hidden",
             textOverflow: "ellipsis",
@@ -62,36 +60,63 @@ const useStyles = makeStyles(theme => {
         },
         // the switcher input the light stands for, readable at a glance across the room
         tallyInput: {
-            fontSize: "0.75rem",
+            fontSize: "0.78rem",
             lineHeight: 1.3,
-            opacity: 0.85,
+            opacity: 0.75,
             overflow: "hidden",
             textOverflow: "ellipsis",
             whiteSpace: "nowrap",
         },
+        tag: {
+            flexShrink: 0,
+            padding: "2px 7px",
+            borderRadius: 4,
+            fontSize: "0.62rem",
+            fontWeight: 700,
+            textTransform: "uppercase",
+            letterSpacing: "0.08em",
+            lineHeight: 1.4,
+            color: "#fff",
+        },
+        tagLive: { background: RED },
+        tagNext: { background: GREEN },
         tallyHeadIcon: {
-
+            flexShrink: 0,
         },
         tallyBody: {
-            padding: theme.spacing(2)
+            padding: theme.spacing(1.5, 2),
+            borderTop: "1px solid " + LN,
+            flexGrow: 1,
+            // the input picker: one tidy field, no room under it
+            "& .MuiInputBase-root": { marginBottom: 0, fontSize: "0.92rem" },
+            "& select": { paddingTop: 10, paddingBottom: 10 },
         },
         tallyFoot: {
-            padding: theme.spacing(1, 2),
-            borderTop: "1px solid " + theme.palette.grey[800],
-            fontSize: "0.75rem",
             display: "flex",
-            justifyContent: "space-between",
-            width: "100%",
-            textTransform: "uppercase",
-            fontWeight: "bold",
+            alignItems: "center",
+            gap: theme.spacing(1),
+            padding: theme.spacing(1, 2),
+            borderTop: "1px solid " + LN,
+            fontSize: "0.75rem",
+            color: DM,
         },
-        tallyFootMissing: {
-            backgroundColor: theme.palette.warning.main,
-            color: theme.palette.getContrastText(theme.palette.warning.main)
-        },
-        tallyFootItem: {
-            textAlign: "center",
+        footState: {
+            display: "flex",
+            alignItems: "center",
+            gap: 7,
             flexGrow: 1,
+            fontWeight: 600,
+            textTransform: "capitalize",
+        },
+        footDot: { width: 7, height: 7, borderRadius: 4, background: "#4a5464", flexShrink: 0 },
+        footOn: { color: TX, "& $footDot": { background: GREEN } },
+        footMissing: { color: AMBER, "& $footDot": { background: AMBER } },
+        footAddress: {
+            fontVariantNumeric: "tabular-nums",
+            whiteSpace: "nowrap",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            opacity: 0.85,
         },
         // a slim band between body and foot: something about this light's program wants doing
         programNote: {
@@ -99,18 +124,19 @@ const useStyles = makeStyles(theme => {
             alignItems: "center",
             gap: theme.spacing(1),
             padding: theme.spacing(0.75, 2),
-            borderTop: "1px solid " + theme.palette.grey[800],
+            borderTop: "1px solid " + levelLine(2),
             fontSize: "0.75rem",
-            color: theme.palette.warning.light,
-            backgroundColor: fade(theme.palette.warning.main, 0.12),
+            color: levelInk(2),
+            backgroundColor: levelFill(2),
+            "& svg": { color: AMBER },
         },
         // why this light went away lately, in one line, to its place on the Health page
         healthBand: {
             display: "flex",
             alignItems: "center",
-            borderTop: "1px solid " + theme.palette.grey[800],
-            color: theme.palette.warning.light,
-            backgroundColor: fade(theme.palette.warning.main, 0.12),
+            borderTop: "1px solid " + levelLine(2),
+            color: levelInk(2),
+            backgroundColor: levelFill(2),
         },
         healthNote: {
             flexGrow: 1,
@@ -131,8 +157,9 @@ const useStyles = makeStyles(theme => {
             "&:hover": { opacity: 1 },
         },
         healthProblem: {
-            color: theme.palette.error.light,
-            backgroundColor: fade(theme.palette.error.main, 0.15),
+            color: levelInk(3),
+            borderTopColor: levelLine(3),
+            backgroundColor: levelFill(3),
         },
         programNoteIcon: {
             fontSize: "1rem",
@@ -162,27 +189,22 @@ function Tally({ tally, className }: TallyProps) {
     classRoot.push(classes.tally)
     const classHead = [classes.tallyHead]
     let dataColor = "idle"
-    let isActive = false
+    const isActive = tally.isActive()
     if (!tally.isPatched()) {
-        classRoot.push(classes.borderUnpatched)
+        classRoot.push(classes.unpatched)
         dataColor = "unpatched"
     } else if (programs && tally.isIn(programs)) {
-        classRoot.push(classes.borderInProgram)
+        classRoot.push(classes.inProgram)
         dataColor = "program"
     } else if (previews && tally.isIn(previews)) {
-        classRoot.push(classes.borderInPreview)
+        classRoot.push(classes.inPreview)
         dataColor = "preview"
     }
-    if (tally.isActive()) {
-        isActive = true
-        if (!tally.isPatched()) {
-            classHead.push(classes.bgUnpatched)
-        } else if (programs && tally.isIn(programs)) {
-            classHead.push(classes.bgInProgram)
-        } else if (previews && tally.isIn(previews)) {
-            classHead.push(classes.bgInPreview)
-        }
-    }
+    // the head takes the light's colour while the light is there to show it
+    if (isActive && dataColor === "program") classHead.push(classes.headProgram)
+    else if (isActive && dataColor === "preview") classHead.push(classes.headPreview)
+    else if (!isActive) classHead.push(classes.headOffline)
+    const tag = isActive && dataColor === "program" ? "live" : isActive && dataColor === "preview" ? "next" : null
 
     return (<>
         <Paper data-color={dataColor} data-isactive={isActive} className={classRoot.join(" ")} data-testid={`tally-${tally.name}`}>
@@ -191,6 +213,7 @@ function Tally({ tally, className }: TallyProps) {
                     <div className={classes.tallyName}>{tally.name}</div>
                     <div className={classes.tallyInput} data-testid={`tally-${tally.name}-input`}>{tally.isPatched() ? channelLabel(tally.channelId, channels || []) : "No input"}</div>
                 </div>
+                {tag && <span className={[classes.tag, tag === "live" ? classes.tagLive : classes.tagNext].join(" ")}>{tag}</span>}
                 <TallyMenu className={classes.tallyHeadIcon} tally={tally} />
             </></div>
             <div className={classes.tallyBody}>
@@ -217,9 +240,12 @@ function Tally({ tally, className }: TallyProps) {
                     </Tooltip>}
                 </div>
             )}
-            <div className={classes.tallyFoot + (tally.isActive() && tally.isMissing() ? " " + classes.tallyFootMissing : "")}>
-                <div className={classes.tallyFootItem}>{ tally.isActive() ? (tally.isMissing() ? "missing": "connected") : "disconnected" }</div>
-                {tally.isUdpTally() && tally.address && tally.port && (<div className={classes.tallyFootItem}>{tally.address}:{tally.port}</div>)}
+            <div className={classes.tallyFoot}>
+                <span className={[classes.footState, isActive ? (tally.isMissing() ? classes.footMissing : classes.footOn) : ""].join(" ")} data-testid={`tally-${tally.name}-state`}>
+                    <span className={classes.footDot} />{ isActive ? (tally.isMissing() ? "missing": "connected") : "disconnected" }
+                </span>
+                {tally.isUdpTally() && tally.address && tally.port && (<span className={classes.footAddress}>{tally.address}:{tally.port}</span>)}
+                {tally.isWebTally() && <span className={classes.footAddress}>Phone or browser</span>}
             </div>
         </Paper>
     </>)

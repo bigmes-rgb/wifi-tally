@@ -6,6 +6,7 @@ import { socket } from '../hooks/useSocket'
 import useTallies from '../hooks/useTallies'
 import ChannelSelector from './ChannelSelector'
 import { AddPhoneDialog } from './AddPhone'
+import AddIcon from '@material-ui/icons/Add'
 
 const useStyles = makeStyles(theme => {
   return {
@@ -14,11 +15,15 @@ const useStyles = makeStyles(theme => {
       alignItems: "center",
       justifyContent: "center",
       border: "dashed 1px " + theme.palette.grey[700],
-      width: "250px",
-      margin: theme.spacing(1),
+      borderRadius: 12,
+      minHeight: 150,
       padding: theme.spacing(2),
       overflow: "hidden",
       background: "transparent",
+      boxShadow: "none",
+      color: theme.palette.text.secondary,
+      transition: "border-color 150ms, color 150ms, background-color 150ms",
+      "&:hover": { borderColor: theme.palette.primary.main, color: theme.palette.text.primary, background: "rgba(91,141,239,0.06)" },
     },
     alert: {
       marginBottom: theme.spacing(2),
@@ -110,7 +115,7 @@ function TallyCreate() {
 
   return (
     <Paper variant="outlined" className={classes.root}>
-      <Button onClick={() => setPhoneOpen(true)} data-testid={`tally-create`}>Add a phone</Button>
+      <Button color="inherit" startIcon={<AddIcon />} onClick={() => setPhoneOpen(true)} data-testid={`tally-create`}>Add a phone</Button>
       <AddPhoneDialog open={phoneOpen} onClose={() => setPhoneOpen(false)} onManual={() => { setPhoneOpen(false); setModalOpen(true) }} />
       <TallyCreatePopup open={modalOpen} onClose={() => setModalOpen(false)} classes={classes} />
     </Paper>

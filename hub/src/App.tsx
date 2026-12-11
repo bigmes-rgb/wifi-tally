@@ -12,6 +12,7 @@ import BuildLightPage from './pages/BuildLightPage'
 import DockPage from './pages/DockPage'
 import JoinPage from './pages/JoinPage'
 import HealthPage from './pages/HealthPage'
+import ObsPage from './pages/ObsPage'
 import { ReloadOnNewVersion } from './hooks/useReloadOnNewVersion'
 
 function App() {
@@ -44,6 +45,9 @@ function App() {
           </Route>
           <Route exact path="/join">
             <JoinPage />
+          </Route>
+          <Route exact path="/obs">
+            <ObsPage />
           </Route>
           <Route exact path="/dock">
             <DockPage />
