@@ -11,17 +11,18 @@ const useStyles = makeStyles(theme => ({
     whiteSpace: "nowrap",
   },
   // dimmed lights are easy to forget: the button says so until they are back at full
-  dimmed: {
-    backgroundColor: theme.palette.warning.dark,
-    color: theme.palette.getContrastText(theme.palette.warning.dark),
-    "&:hover": { backgroundColor: theme.palette.warning.main },
-  },
+  // (doubled, "&&", so it wins over the quiet look the top bars give their tools)
+  dimmed: { "&&": {
+    backgroundColor: theme.palette.warning.main,
+    color: "#1a1205",
+    "&:hover": { backgroundColor: theme.palette.warning.light },
+  } },
   // switched off is easier still to forget, and it stops the lights in a service: red, and it says OFF
-  off: {
-    backgroundColor: theme.palette.error.dark,
-    color: theme.palette.getContrastText(theme.palette.error.dark),
-    "&:hover": { backgroundColor: theme.palette.error.main },
-  },
+  off: { "&&": {
+    backgroundColor: theme.palette.error.main,
+    color: "#fff",
+    "&:hover": { backgroundColor: theme.palette.error.light },
+  } },
   icon: { marginRight: theme.spacing(1) },
   divider: { margin: theme.spacing(2, 0, 1.5) },
   offHelp: { marginTop: theme.spacing(0.5) },

@@ -1,4 +1,5 @@
 import { makeStyles } from '@material-ui/core'
+import { AIM, AMBER, levelFill, levelInk, LN, RED } from './layout/palette'
 import React from 'react'
 import LogType from '../domain/Log'
 
@@ -6,6 +7,9 @@ const useStyles = makeStyles(theme => ({
   logLine: {
     fontFamily: "monospace", // @TODO: should be part of the theme
     padding: theme.spacing(1, 2),
+    borderBottom: "1px solid " + LN,
+    borderLeft: "3px solid transparent",
+    "&:last-child": { borderBottom: "none" },
   },
   dense: {
     padding: theme.spacing(0.5, 1.5),
@@ -13,17 +17,24 @@ const useStyles = makeStyles(theme => ({
     lineHeight: 1.35,
     wordBreak: "break-word",
   },
+  // a tint and a line at the left, so the words stay readable on the dark page
   bgStatus: {
-    backgroundColor: theme.palette.primary.main,
+    backgroundColor: "#13222f",
+    borderLeftColor: AIM,
+    color: "#bfe6ff",
   },
   bgError: {
-    backgroundColor: theme.palette.error.main,
+    backgroundColor: levelFill(3),
+    borderLeftColor: RED,
+    color: levelInk(3),
   },
   bgWarning: {
-    backgroundColor: theme.palette.warning.main,
+    backgroundColor: levelFill(2),
+    borderLeftColor: AMBER,
+    color: levelInk(2),
   },
   logDate: {
-    opacity: "0.5",
+    opacity: "0.65",
     fontSize: "0.8em",
   },
 }))

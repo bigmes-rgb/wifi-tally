@@ -94,7 +94,6 @@ const FlasherPage = () => {
     <Layout testId="flasher">
       <Dialog
         data-testid="progress"
-        disableBackdropClick={isUploading}
         disableEscapeKeyDown={isUploading}
         open={uploadingOpen}
       >

@@ -7,6 +7,7 @@ class TallyTracker extends EventEmitter{
     
     constructor(socket: ClientSideSocket, socketEventEmitter: EventEmitter) {
         super()
+        this.setMaxListeners(100) // one listener per part of the page that shows this
         this.tallies = null
 
         socket.on('tally.state', ({tallies}) => {

@@ -1,4 +1,4 @@
-import { fade } from '@material-ui/core'
+import { alpha } from '@material-ui/core'
 
 // One set of colours for everything ACC Tally shows in OBS: the hub, the dock, the dialogs. They are the colours of
 // the X70 Head window in OBS, so the two tools look like one family next to each other in the same OBS.
@@ -28,4 +28,4 @@ export const levelLine = (l: Level) => [LN, "#2e6b48", "#5b4520", "#6b2a25"][l]
 export const levelInk = (l: Level) => [TX, "#b8f0cf", "#ffd9a0", "#ffb0a8"][l]
 
 // the tint of a light on air or next, for a card or a row
-export const tint = (colour: string, from: number, to: number) => `linear-gradient(160deg, ${fade(colour, from)}, ${fade(colour, to)})`
+export const tint = (colour: string, from: number, to: number) => `linear-gradient(160deg, ${alpha(colour, from)}, ${alpha(colour, to)})`

@@ -1,4 +1,4 @@
-import { CircularProgress, fade, makeStyles, Step, StepLabel, Stepper } from '@material-ui/core'
+import { CircularProgress, alpha, makeStyles, Step, StepLabel, Stepper } from '@material-ui/core'
 import React from 'react'
 import CancelIcon from '@material-ui/icons/Cancel'
 import CheckCircleIcon from '@material-ui/icons/CheckCircle'
@@ -23,7 +23,7 @@ const useStyles = makeStyles((theme) => {
       "& .MuiStepConnector-line": {
         minHeight: theme.spacing(1.5),
         borderLeftWidth: theme.spacing(0.5),
-        borderColor: fade(theme.palette.common.white, 0.7),
+        borderColor: alpha(theme.palette.common.white, 0.7),
       },
     },
   }

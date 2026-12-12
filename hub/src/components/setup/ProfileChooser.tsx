@@ -15,7 +15,8 @@ const useStyles = makeStyles(theme => ({
     marginBottom: theme.spacing(2),
   },
   select: {
-    minWidth: 260,
+    minWidth: "min(260px, 100%)",
+    maxWidth: "100%",
   },
   pixels: {
     width: 90,

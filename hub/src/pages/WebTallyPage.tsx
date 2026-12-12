@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { withRouter } from "react-router"
 import { socket } from '../hooks/useSocket'
 import { WebTally, WebTallyObjectType } from '../domain/Tally'
-import { Button, CircularProgress, darken, fade, IconButton, makeStyles, Typography, useTheme } from '@material-ui/core'
+import { Button, CircularProgress, darken, alpha, IconButton, makeStyles, Typography, useTheme } from '@material-ui/core'
 import { useHistory, useParams } from "react-router-dom"
 import FullscreenIcon from '@material-ui/icons/Fullscreen'
 import FullscreenExitIcon from '@material-ui/icons/FullscreenExit'
@@ -28,20 +28,20 @@ const useStyles = makeStyles((theme) => ({
     padding: theme.spacing(2),
 
     backgroundColor: theme.palette.grey[800],
-    color: fade(theme.palette.getContrastText(theme.palette.grey[800]), 0.7)
+    color: alpha(theme.palette.getContrastText(theme.palette.grey[800]), 0.7)
   },
   '@keyframes highlight': {
     from: {
       backgroundColor: '#fff',
-      color: fade(theme.palette.getContrastText('#fff'), 0.7)
+      color: alpha(theme.palette.getContrastText('#fff'), 0.7)
     },
     "50%": {
       backgroundColor: '#000',
-      color: fade(theme.palette.getContrastText('#000'), 0.7)
+      color: alpha(theme.palette.getContrastText('#000'), 0.7)
     },
     to: {
       backgroundColor: '#fff',
-      color: fade(theme.palette.getContrastText('#fff'), 0.7)
+      color: alpha(theme.palette.getContrastText('#fff'), 0.7)
     },
   },
   highlight: {
@@ -50,7 +50,7 @@ const useStyles = makeStyles((theme) => ({
     animationTimingFunction: 'step-start',
     animationIterationCount: 'infinite',
     backgroundColor: '#000',
-    color: fade(theme.palette.getContrastText('#000'), 0.7)
+    color: alpha(theme.palette.getContrastText('#000'), 0.7)
   },
   spinner: {
     width: "30vw",

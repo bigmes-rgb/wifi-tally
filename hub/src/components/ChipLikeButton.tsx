@@ -1,4 +1,4 @@
-import { Button, ButtonProps, fade, lighten, makeStyles } from '@material-ui/core'
+import { Button, ButtonProps, alpha, lighten, makeStyles } from '@material-ui/core'
 import React from 'react'
 
 const useStyles = makeStyles(theme => ({
@@ -14,9 +14,9 @@ const useStyles = makeStyles(theme => ({
   },
   contained: {
     color: theme.palette.common.white,
-    backgroundColor: fade(theme.palette.common.white, 0.25),
+    backgroundColor: alpha(theme.palette.common.white, 0.25),
     "&:hover, &:focus, &:active": {
-      backgroundColor: fade(theme.palette.common.white, 0.4),
+      backgroundColor: alpha(theme.palette.common.white, 0.4),
     }
   },
   containedPrimary: {
@@ -26,7 +26,7 @@ const useStyles = makeStyles(theme => ({
       backgroundColor: lighten(theme.palette.primary.main, 0.25),
     },
     "&.Mui-disabled": {
-      backgroundColor: fade(theme.palette.primary.main, 0.4),
+      backgroundColor: alpha(theme.palette.primary.main, 0.4),
     },
   },
   containedSecondary: {
@@ -36,7 +36,7 @@ const useStyles = makeStyles(theme => ({
       backgroundColor: lighten(theme.palette.secondary.main, 0.25),
     },
     "&.Mui-disabled": {
-      backgroundColor: fade(theme.palette.secondary.main, 0.4),
+      backgroundColor: alpha(theme.palette.secondary.main, 0.4),
     },
   }
 }))

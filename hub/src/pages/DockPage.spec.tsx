@@ -61,7 +61,8 @@ test("nothing to say when all is well; the switcher off is said and shown on eve
   expect(screen.getByTestId("dock-strip").textContent).toContain("Switcher not connected")
   expect(screen.getByTestId("dock-strip").getAttribute("data-status")).toBe("fail")
   expect(screen.getByTestId("dock-Cam 1").getAttribute("data-state")).toBe("unknown")
-  expect(screen.getByTestId("dock-Cam 1").textContent).toContain("no switcher")
+  // said once, at the top: not again on every row, where it would crowd out the lights' names
+  expect(screen.getByTestId("dock-Cam 1").textContent).not.toContain("no switcher")
 })
 
 test("a hub that is gone is the first thing the strip says", () => {
@@ -71,6 +72,16 @@ test("a hub that is gone is the first thing the strip says", () => {
   lights(light("Cam 1", "1"))
   expect(screen.getByTestId("dock-hub").getAttribute("data-connected")).toBe("false")
   expect(screen.getByTestId("dock-strip").textContent).toContain("Hub disconnected")
+})
+
+test("before the hub has said which lights there are, the dock does not claim there are none", () => {
+  server.connected = false
+  open()
+  expect(screen.getByTestId("dock-strip").textContent).toContain("Hub disconnected")
+  expect(screen.queryByTestId("dock-empty")).toBeNull()
+  // the hub says: none yet
+  lights()
+  expect(screen.getByTestId("dock-empty").textContent).toContain("Lights page")
 })
 
 test("tile states, from the light and the switcher", () => {

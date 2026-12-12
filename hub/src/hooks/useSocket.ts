@@ -6,6 +6,9 @@ import DisconnectedClientSideSocket from '../lib/DisconnectedClientSideSocket'
 
 // @TODO: remove socket event emitter. It does not have any purpose apart from announcing connection and disconnection
 const socketEventEmitter = new EventEmitter()
+// every part of a page that asks the hub for something listens for it to come back: the top bar, the page, its
+// dialogs. More than the default 10 is expected, and each removes itself when it goes.
+socketEventEmitter.setMaxListeners(100)
 
 const isTestEnvironment = process.env.JEST_WORKER_ID !== undefined
 
