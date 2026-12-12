@@ -1,4 +1,4 @@
-import { Button, createMuiTheme, IconButton, makeStyles, ThemeProvider, Tooltip, Typography } from '@material-ui/core'
+import { Button, createTheme, IconButton, makeStyles, ThemeProvider, Tooltip, Typography } from '@material-ui/core'
 import { myThemeOptions } from '../components/layout/MyTheme'
 // lets the theme below style the Alert from @material-ui/lab
 import type {} from '@material-ui/lab/themeAugmentation'
@@ -46,7 +46,7 @@ import { MIXER_SHORT } from '../components/layout/Layout'
 const baseType = myThemeOptions.typography as Record<string, any>
 // the main theme sets its headings in fixed sizes (up to 3rem), which the smaller base size would not reach
 const heading = (variant: string, fontSize: string) => ({ ...(baseType[variant] || {}), fontSize })
-export const dockTheme = createMuiTheme({
+export const dockTheme = createTheme({
   ...myThemeOptions,
   typography: {
     ...baseType,
@@ -345,7 +345,6 @@ const tagFor = (state: TileState): string | null => {
     case "offline": return "offline"
     case "missing": return "missing"
     case "unpatched": return "no input"
-    case "unknown": return "no switcher"
     default: return null
   }
 }
@@ -454,8 +453,10 @@ function DockPage() {
       </div>}
       {setupState?.needed
         ? <Typography className={classes.empty}>ACC Tally is not set up yet. <RouterLink to="/setup" style={{ color: "inherit" }}>Open the setup</RouterLink> on the hub computer.</Typography>
-        : tallies.length === 0
-          ? <Typography className={classes.empty} data-testid="dock-empty">No lights yet. Add them on the hub's Tallies page, or add a phone with the button at the top.</Typography>
+        : rawTallies === null
+          ? null
+          : tallies.length === 0
+          ? <Typography className={classes.empty} data-testid="dock-empty">No lights yet. Build one on the hub's Lights page, or add a phone with the button at the top.</Typography>
           : <>
             <div className={classes.lights}>
               <div className={classes.section}><span>Lights</span><span className={classes.sectionCount} data-testid="dock-count">{online} of {tallies.length} on</span></div>

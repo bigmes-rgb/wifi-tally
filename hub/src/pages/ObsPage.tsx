@@ -7,19 +7,20 @@ import useHubInfo from '../hooks/useHubInfo'
 import { BG, BLUE, DM, GREEN, LN, LN2, RED, S1, S2, S3, TX } from '../components/layout/palette'
 
 const useStyles = makeStyles(theme => ({
-  grid: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: theme.spacing(1.5), marginBottom: theme.spacing(1.5) },
+  // side by side only when each card has room for its address on one line
+  grid: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(420px, 100%), 1fr))", gap: theme.spacing(1.5), marginBottom: theme.spacing(1.5) },
   card: { padding: theme.spacing(2.25, 2.5), display: "flex", flexDirection: "column", gap: theme.spacing(1.25) },
   kind: { fontSize: "0.64rem", fontWeight: 700, letterSpacing: "0.14em", textTransform: "uppercase", color: BLUE },
   title: { margin: 0, fontSize: "1.15rem", fontWeight: 700 },
   text: { margin: 0, color: DM, fontSize: "0.9rem", lineHeight: 1.5 },
   // a dock's name and address, each to copy into OBS
-  field: { display: "flex", alignItems: "center", gap: theme.spacing(1), minWidth: 0 },
-  fieldLabel: { width: 46, flexShrink: 0, fontSize: "0.72rem", color: DM },
+  field: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: theme.spacing(0.5, 1), alignItems: "center" },
+  fieldLabel: { gridColumn: "1 / -1", fontSize: "0.68rem", fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: DM },
   value: {
     flexGrow: 1, minWidth: 0,
     padding: "7px 10px", borderRadius: 8, background: BG, border: "1px solid " + LN,
     fontFamily: '"Cascadia Mono", "Consolas", "SFMono-Regular", monospace', fontSize: "0.82rem",
-    wordBreak: "break-all", userSelect: "all",
+    overflowWrap: "anywhere", userSelect: "all",
   },
   copy: { flexShrink: 0, minWidth: 86 },
   copied: { color: GREEN, borderColor: GREEN },

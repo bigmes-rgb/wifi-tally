@@ -1,4 +1,4 @@
-import { createMuiTheme, ThemeOptions, ThemeProvider } from '@material-ui/core'
+import { createTheme, ThemeOptions, ThemeProvider } from '@material-ui/core'
 import type {} from '@material-ui/lab/themeAugmentation'
 import React from 'react';
 import { AMBER, AIM, BG, BLUE, DM, GREEN, LN, LN2, RED, S1, S2, S3, TX, levelFill, levelInk, levelLine, levelText } from './palette'
@@ -185,7 +185,7 @@ export const myThemeOptions: ThemeOptions = {
   },
 
 }
-const myTheme = createMuiTheme(myThemeOptions)
+const myTheme = createTheme(myThemeOptions)
 
 type MyThemeProps = {
   children: React.ReactNode

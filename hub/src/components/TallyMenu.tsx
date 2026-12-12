@@ -25,7 +25,7 @@ interface MenuItemLinkProps {
 }
 
 // @see https://material-ui.com/de/guides/composition/#list
-function MenuItemLink(props: MenuItemLinkProps) {
+const MenuItemLink = React.forwardRef<HTMLLIElement, MenuItemLinkProps>(function MenuItemLink(props, liRef) {
   const { children, to, testid } = props;
 
   const renderLink = React.useMemo(
@@ -37,11 +37,11 @@ function MenuItemLink(props: MenuItemLinkProps) {
   );
 
   return (
-    <li>
+    <li ref={liRef}>
       <MenuItem data-testid={testid} component={renderLink} children={children} />
     </li>
   );
-}
+})
 
 function TallyMenu({ tally, className }: TallyMenuProps) {
   const [anchorEl, setAnchorEl] = useState(null)

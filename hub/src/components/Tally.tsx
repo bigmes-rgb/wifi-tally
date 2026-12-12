@@ -6,7 +6,7 @@ import useHubInfo from '../hooks/useHubInfo'
 import { channelLabel } from '../lib/preService'
 import useProgramPreview from '../hooks/useProgramPreview'
 import { socket } from '../hooks/useSocket'
-import { fade, IconButton, makeStyles, Paper, Tooltip } from '@material-ui/core'
+import { alpha, IconButton, makeStyles, Paper, Tooltip } from '@material-ui/core'
 import CloseIcon from '@material-ui/icons/Close'
 import UsbIcon from '@material-ui/icons/Usb'
 import SystemUpdateAltIcon from '@material-ui/icons/SystemUpdateAlt'
@@ -28,8 +28,8 @@ const useStyles = makeStyles(theme => {
             minWidth: 0,
             transition: "border-color 150ms",
         },
-        inProgram: { borderColor: fade(RED, 0.65) },
-        inPreview: { borderColor: fade(GREEN, 0.55) },
+        inProgram: { borderColor: alpha(RED, 0.65) },
+        inPreview: { borderColor: alpha(GREEN, 0.55) },
         unpatched: { borderStyle: "dashed", borderColor: LN2 },
         tallyHead: {
             position: "relative",

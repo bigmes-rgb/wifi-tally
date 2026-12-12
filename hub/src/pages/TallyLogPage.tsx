@@ -14,7 +14,7 @@ const TallyLogPage = () => {
 
   return (
     <Layout testId="tally-log">
-      <MiniPage title={`${tally?.name}'s Logs`} contentPadding="0">
+      <MiniPage title={tally ? `${tally.name}'s log` : "Log"} contentPadding="0">
         <TallyLogList logs={logs} />
       </MiniPage>
     </Layout>

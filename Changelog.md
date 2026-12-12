@@ -3,6 +3,11 @@
 This is the `bigmes-rgb/wifi-tally` fork. Releases are published on this repository's
 [Releases page](https://github.com/bigmes-rgb/wifi-tally/releases) instead of npmjs.com.
 
+* [BUGFIX] After the new look: the brightness button in the hub's top bar turns amber when dimmed and red when
+  the lights are off again (it had gone grey), and its words read clearly in the dock; a light's log lines are
+  tinted instead of painted, so they read on the dark page, and the page says "Log" rather than "undefined's Logs";
+  the dock no longer says "No lights yet" while it reconnects, nor "no switcher" on every row; the setup's four steps,
+  the board drop-downs and the OBS page's addresses fit a narrow window.
 * [FEATURE] Run everything from OBS. The hub has a new look, the same as the X70 Head window in OBS: a top bar
   with the switcher and the tools for the service on every page, and the pages listed at the left (Lights, Health, Switcher & settings, Build a light, Flasher, First-time setup). Add the hub to OBS as a
   second custom browser dock and float it for a window of its own: the new "Use in OBS" page gives both docks'

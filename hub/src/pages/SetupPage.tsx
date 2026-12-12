@@ -1,4 +1,4 @@
-import { Button, makeStyles, Step, StepButton, Stepper, Typography } from '@material-ui/core'
+import { Button, makeStyles, Step, StepButton, Stepper, Typography, useMediaQuery, useTheme } from '@material-ui/core'
 import { Alert } from '@material-ui/lab'
 import React from 'react'
 import { useHistory, useParams } from 'react-router-dom'
@@ -117,6 +117,8 @@ function DoneStep({ onFinish }: { onFinish: () => void }) {
 
 const SetupPage = () => {
   const classes = useStyles()
+  // narrow (a small window, an OBS dock): each step's name under its number, so the four fit side by side
+  const narrow = useMediaQuery(useTheme().breakpoints.down('xs'))
   const history = useHistory()
   const { step } = useParams<{ step?: string }>()
   const setupState = useSetupConfiguration()
@@ -135,7 +137,7 @@ const SetupPage = () => {
       {setupState?.needed && index === 0 && <Typography paragraph>
         Let's get your tally lights running. This takes a few minutes.
       </Typography>}
-      <Stepper nonLinear activeStep={index} className={classes.stepper}>
+      <Stepper nonLinear activeStep={index} className={classes.stepper} alternativeLabel={narrow}>
         {setupSteps.map((s, i) => (
           <Step key={s.id} completed={i < index}>
             <StepButton onClick={() => goTo(s.id)} data-testid={`setup-step-${s.id}`}>{s.label}</StepButton>
