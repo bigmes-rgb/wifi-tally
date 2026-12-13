@@ -46,6 +46,16 @@ import { MIXER_SHORT } from '../components/layout/Layout'
 const baseType = myThemeOptions.typography as Record<string, any>
 // the main theme sets its headings in fixed sizes (up to 3rem), which the smaller base size would not reach
 const heading = (variant: string, fontSize: string) => ({ ...(baseType[variant] || {}), fontSize })
+// the dock's tighter spacing goes on top of the main theme's look (cards, buttons, messages), rule by rule
+type Overrides = Record<string, Record<string, object>>
+const mergeOverrides = (base: Overrides, extra: Overrides): Overrides => {
+  const merged: Overrides = { ...base }
+  Object.entries(extra).forEach(([component, rules]) => {
+    merged[component] = { ...(base[component] || {}) }
+    Object.entries(rules).forEach(([rule, style]) => { merged[component][rule] = { ...(base[component]?.[rule] || {}), ...style } })
+  })
+  return merged
+}
 export const dockTheme = createTheme({
   ...myThemeOptions,
   typography: {
@@ -59,13 +69,13 @@ export const dockTheme = createTheme({
     h5: heading("h5", "0.85rem"),
     h6: heading("h6", "0.85rem"),
   },
-  // added to the main theme's defaults (filled alerts and fields), not in their place
+  // added to the main theme's defaults (standard alerts, filled fields), not in their place
   props: {
     ...myThemeOptions.props,
     MuiSvgIcon: { fontSize: "small" },
     MuiButton: { size: "small" },
   },
-  overrides: {
+  overrides: mergeOverrides(myThemeOptions.overrides as Overrides, {
     MuiDialogTitle: { root: { padding: "12px 14px 6px" } },
     MuiDialogContent: { root: { padding: "4px 14px" } },
     MuiDialogActions: { root: { padding: "8px 10px" } },
@@ -76,7 +86,7 @@ export const dockTheme = createTheme({
     },
     MuiButton: { sizeSmall: { padding: "3px 8px" }, outlinedSizeSmall: { padding: "2px 7px" } },
     MuiTooltip: { tooltip: { fontSize: "0.7rem" } },
-  },
+  }) as any,
 })
 
 // what a tile shows, from the light's state and the switcher's
@@ -166,10 +176,10 @@ const useStyles = makeStyles(theme => ({
     flexGrow: 1,
     minHeight: 0,
     overflowY: "auto",
-    padding: 8,
+    padding: 6,
     display: "flex",
     flexDirection: "column",
-    gap: 8,
+    gap: 6,
   },
 
   // what needs attention, as a card that opens the pre-service check
@@ -177,8 +187,8 @@ const useStyles = makeStyles(theme => ({
     display: "flex",
     alignItems: "center",
     gap: 8,
-    padding: "7px 8px 7px 10px",
-    borderRadius: 8,
+    padding: "5px 6px 5px 9px",
+    borderRadius: 7,
     fontSize: "0.72rem",
     lineHeight: 1.3,
     cursor: "pointer",
@@ -193,7 +203,7 @@ const useStyles = makeStyles(theme => ({
   // all lights switched off: said plainly, with the way back
   offCard: {
     display: "flex", alignItems: "center", gap: 8,
-    padding: "6px 6px 6px 10px", borderRadius: 8, flexShrink: 0,
+    padding: "4px 5px 4px 9px", borderRadius: 7, flexShrink: 0,
     fontSize: "0.72rem", lineHeight: 1.3,
     background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.16)",
     "& > span": { flexGrow: 1, minWidth: 0 },
@@ -201,20 +211,12 @@ const useStyles = makeStyles(theme => ({
   offButton: { flexShrink: 0, background: RED, color: "#fff", boxShadow: "none", "&:hover": { background: "#e04a40", boxShadow: "none" } },
 
 
-  section: {
-    display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8,
-    padding: "2px 2px 0",
-    fontSize: "0.6rem", fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase",
-    color: theme.palette.text.secondary,
-  },
-  sectionCount: { letterSpacing: "0.04em", fontWeight: 600, textTransform: "none", fontSize: "0.66rem" },
-
-  // one row per light; a wide dock (a strip under the preview) gets several columns of rows
+  // one line per light, so a short dock shows many; a wide dock (a strip under the preview) gets several columns
   list: {
     display: "grid",
-    gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))",
+    gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
     gridAutoRows: "min-content",
-    gap: 5,
+    gap: 3,
     alignContent: "start",
     transition: "opacity 200ms",
   },
@@ -223,10 +225,10 @@ const useStyles = makeStyles(theme => ({
     position: "relative",
     display: "flex",
     alignItems: "center",
-    gap: 8,
-    minHeight: 40,
-    padding: "5px 4px 5px 13px",
-    borderRadius: 8,
+    gap: 6,
+    minHeight: 30,
+    padding: "1px 2px 1px 12px",
+    borderRadius: 6,
     cursor: "pointer",
     userSelect: "none",
     background: surface,
@@ -238,7 +240,7 @@ const useStyles = makeStyles(theme => ({
     "&:focus-visible": { boxShadow: "0 0 0 2px " + theme.palette.info.main },
     // the stripe on the left: the light's colour right now
     "&::before": {
-      content: '""', position: "absolute", left: 4, top: 7, bottom: 7, width: 3, borderRadius: 2,
+      content: '""', position: "absolute", left: 4, top: 6, bottom: 6, width: 3, borderRadius: 2,
       background: "rgba(255,255,255,0.14)",
     },
   },
@@ -258,8 +260,10 @@ const useStyles = makeStyles(theme => ({
   missing: { background: "rgba(255,179,71,0.12)", borderColor: "rgba(255,179,71,0.5)", "&::before": { background: AMBER } },
   offline: { background: "transparent", color: theme.palette.text.secondary, "&::before": { background: "rgba(255,255,255,0.08)" } },
   flashing: { animation: "$pulse 0.9s ease-out infinite", borderColor: "#fff" },
-  text: { flex: "1 1 auto", minWidth: 0, display: "flex", flexDirection: "column" },
+  text: { flex: "1 1 auto", minWidth: 0, display: "flex", alignItems: "baseline", gap: 7 },
   name: {
+    flex: "0 1 auto",
+    minWidth: "3em",
     fontSize: "0.8rem",
     fontWeight: 700,
     lineHeight: 1.25,
@@ -268,9 +272,11 @@ const useStyles = makeStyles(theme => ({
     textOverflow: "ellipsis",
   },
   input: {
+    flex: "0 10000 auto",
+    minWidth: 0,
     fontSize: "0.66rem",
-    lineHeight: 1.3,
-    opacity: 0.7,
+    lineHeight: 1.25,
+    opacity: 0.65,
     whiteSpace: "nowrap",
     overflow: "hidden",
     textOverflow: "ellipsis",
@@ -278,9 +284,9 @@ const useStyles = makeStyles(theme => ({
   // a small label at the end: what the light does now, when that is worth a word
   tag: {
     flexShrink: 0,
-    padding: "2px 6px",
+    padding: "1px 5px",
     borderRadius: 4,
-    fontSize: "0.56rem",
+    fontSize: "0.54rem",
     fontWeight: 700,
     textTransform: "uppercase",
     letterSpacing: "0.08em",
@@ -292,13 +298,14 @@ const useStyles = makeStyles(theme => ({
   tagNext: { background: GREEN, borderColor: GREEN, color: "#fff" },
   tagMissing: { borderColor: AMBER, color: AMBER },
   tagFlash: { background: "#fff", borderColor: "#fff", color: "#222" },
-  phone: { flexShrink: 0, fontSize: "0.9rem", opacity: 0.6 },
+  phone: { flexShrink: 0, fontSize: "0.85rem", opacity: 0.6 },
   // the light's menu; it does not flash the light, the rest of the row does
   more: {
     flexShrink: 0,
-    padding: 4,
-    borderRadius: 6,
+    padding: 3,
+    borderRadius: 5,
     color: "inherit",
+    "& svg": { fontSize: 17 },
     opacity: 0.55,
     "&:hover": { opacity: 1, background: "rgba(255,255,255,0.08)" },
   },
@@ -314,27 +321,26 @@ const useStyles = makeStyles(theme => ({
 
   foot: {
     display: "flex", alignItems: "center", gap: 8,
-    padding: "4px 10px",
-    minHeight: 24,
+    padding: "3px 10px",
+    minHeight: 22,
     borderTop: "1px solid " + line,
     fontSize: "0.62rem",
     color: theme.palette.text.secondary,
     flexShrink: 0,
     "& > span:last-child": { marginLeft: "auto" },
   },
+  count: { whiteSpace: "nowrap", fontWeight: 600 },
   hint: { opacity: 0.7, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 },
 
-  // a low dock: the essentials only
+  // a very low dock: the essentials only
   "@media (max-height: 300px)": {
     foot: { display: "none" },
-    section: { display: "none" },
-    body: { gap: 6, padding: 6 },
-    strip: { padding: "4px 8px" },
-    row: { minHeight: 34, padding: "3px 4px 3px 13px" },
+    body: { gap: 4, padding: 4 },
+    strip: { padding: "3px 6px 3px 9px" },
+    row: { minHeight: 26 },
   },
   // nothing to say: no gap either
   slot: { "&:empty": { display: "none" } },
-  lights: { display: "flex", flexDirection: "column", gap: 6, minWidth: 0 },
 }))
 
 // the small label a row carries for what its light does now
@@ -350,8 +356,8 @@ const tagFor = (state: TileState): string | null => {
 }
 
 // The Tallies page made for a dock inside OBS: a narrow column or a wide strip, dark, readable from the booth at a
-// glance. At the top what is on air and what is next; a card when something needs attention, which opens the
-// pre-service check; then one row per light in the switcher's order, with a stripe and a label for what it shows.
+// glance. A card when something needs attention, which opens the pre-service check; then one line per light in the
+// switcher's order, its name and input, with a stripe and a label for what it shows (LIVE, NEXT, offline…).
 // No page menu: the full page at / is for the desktop. Clicking a row flashes its light, to tell which is which;
 // its ⋮ (or a right-click) has the rest: input, rename, settings, log, health, remove. Adding lights stays on the
 // full page; a phone can be added from the top bar.
@@ -458,9 +464,7 @@ function DockPage() {
           : tallies.length === 0
           ? <Typography className={classes.empty} data-testid="dock-empty">No lights yet. Build one on the hub's Lights page, or add a phone with the button at the top.</Typography>
           : <>
-            <div className={classes.lights}>
-              <div className={classes.section}><span>Lights</span><span className={classes.sectionCount} data-testid="dock-count">{online} of {tallies.length} on</span></div>
-              {/* lights switched off: the rows still follow the switcher, faded, since the lights themselves are dark */}
+            {/* lights switched off: the rows still follow the switcher, faded, since the lights themselves are dark */}
               <div className={[classes.list, lightsOff ? classes.listOff : ""].join(" ")} data-testid="dock-list" data-off={!!lightsOff}>
                 {tallies.map(tally => {
                   const state = tileState(tally, programs, previews)
@@ -487,11 +491,11 @@ function DockPage() {
                   </Tooltip>
                 })}
               </div>
-            </div>
           </>}
     </div>
     <div className={classes.foot}>
       <DockVersion />
+      {rawTallies !== null && tallies.length > 0 && <span className={classes.count} data-testid="dock-count">{online} of {tallies.length} lights on</span>}
       <span className={classes.hint}>Click a light to flash it · ⋮ for more</span>
     </div>
     {menuTally && <DockTallyMenu tally={menuTally} state={tileState(menuTally, programs, previews)} channels={channels} anchor={menu!.anchor}
