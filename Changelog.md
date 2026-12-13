@@ -3,6 +3,10 @@
 This is the `bigmes-rgb/wifi-tally` fork. Releases are published on this repository's
 [Releases page](https://github.com/bigmes-rgb/wifi-tally/releases) instead of npmjs.com.
 
+* [CHANGE] The OBS dock lists each light on one line (its name, then its input in grey), about 30 px tall
+  instead of 47, so a short dock shows every light; the count of lights on moved to the bottom line. Dialogs opened
+  from the dock (the pre-service check, rename, settings, log) keep the hub's look: sentence-case buttons and
+  outlined messages.
 * [BUGFIX] After the new look: the brightness button in the hub's top bar turns amber when dimmed and red when
   the lights are off again (it had gone grey), and its words read clearly in the dock; a light's log lines are
   tinted instead of painted, so they read on the dark page, and the page says "Log" rather than "undefined's Logs";

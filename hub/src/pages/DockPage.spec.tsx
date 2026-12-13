@@ -2,7 +2,7 @@ import React from 'react'
 import '@testing-library/jest-dom'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import DockPage, { tileState } from './DockPage'
+import DockPage, { dockTheme, tileState } from './DockPage'
 import { WALK_FLASH_MS } from '../components/PreServiceCheck'
 import { socket } from '../hooks/useSocket'
 import { ConnectionState, UdpTally, WebTally } from '../domain/Tally'
@@ -260,7 +260,7 @@ test("each row says LIVE or NEXT, said once: no second on-air line above the row
   expect(screen.getByTestId("dock-Cam 2").textContent).toContain("live")
   expect(screen.getByTestId("dock-Cam 1").textContent).toContain("next")
   expect(screen.queryByTestId("dock-live")).toBeNull()
-  expect(screen.getByTestId("dock-count").textContent).toBe("2 of 3 on")
+  expect(screen.getByTestId("dock-count").textContent).toBe("2 of 3 lights on")
 })
 
 test("all lights off: said plainly, with a button that turns them back on", () => {
@@ -298,4 +298,14 @@ test("a row flashes from the keyboard too, and says FLASH while its light does",
   fireEvent.keyDown(screen.getByTestId("dock-Cam 3"), { key: "Enter" })
   expect(flashed).toEqual([["Cam 3", "udp", WALK_FLASH_MS]])
   expect(screen.getByTestId("dock-Cam 3").textContent).toContain("flash")
+})
+
+test("the dock's theme keeps the hub's look (sentence-case buttons, outlined messages) under its tighter spacing", () => {
+  const overrides = dockTheme.overrides as any
+  expect(overrides.MuiButton.root.textTransform).toBe("none")
+  expect(overrides.MuiButton.sizeSmall.padding).toBe("3px 8px")
+  expect(overrides.MuiAlert.root.borderRadius).toBe(10)
+  expect(overrides.MuiAlert.root.padding).toBe("2px 10px")
+  expect(overrides.MuiAlert.standardError.border).toBeDefined()
+  expect(overrides.MuiDialog.paper.borderRadius).toBe(14)
 })
