@@ -17,6 +17,7 @@ import { TallyDeviceObjectType } from "../flasher/TallyDevice";
 import { FirmwareJob, TallyProgramProgressType, TallySettingsIniProgressType, WiringTestState } from "../flasher/NodeMcuConnector";
 import { HardwareProfile, Rgb } from "../flasher/HardwareProfile";
 import { HubInfoType, OtherHubType } from "./HubInfo";
+import type { WifiMode } from "../tally/CommandParser";
 
 export type SetupStateType = { completed: boolean, needed: boolean }
 
@@ -41,6 +42,8 @@ export interface ServerSentEvents {
     'tallies.wifi.answer': (answer: { tallyName: string, saved: boolean }) => void
     // a rename over the network: "sent" (the light has not answered yet), "saved", "failed", or what is wrong with the name
     'tally.rename.result': (result: { tallyName: string, newName: string, outcome: "sent" | "saved" | "failed", problem?: string }) => void
+    // a Wi-Fi mode sent to a light: "sent" (no answer yet), "saved" (it restarts into it), or "failed" and why
+    'tally.wifimode.result': (result: { tallyName: string, mode: WifiMode, outcome: "sent" | "saved" | "failed", problem?: string }) => void
     'config.state.mock': (mockConfiguration: MockConfigurationSaveType) => void
     'config.state.obs': (obsConfiguration: ObsConfigurationSaveType) => void
     'config.state.rolandV8HD': (rolandV8HDConfiguration: RolandV8HDConfigurationSaveType) => void
@@ -135,6 +138,8 @@ export interface ClientSentEvents {
     'tallies.wifi.send': (ssid: string, password: string) => void
     // a light (udp, the default) renames over the network and restarts; a phone (web) takes the name at once
     'tally.rename': (tallyName: string, newName: string, tallyType?: TallyType) => void
+    // the Wi-Fi mode a light joins in: b or g to test their range, n for the usual one (tally/src/my-wifi-mode.lua)
+    'tally.wifimode': (tallyName: string, mode: WifiMode) => void
     'flasher.watch.start': (path: string) => void
     'flasher.watch.stop': () => void
     'flasher.light.watch.start': (path: string) => void

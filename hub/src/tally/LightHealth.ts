@@ -1,10 +1,12 @@
 import { EventEmitter } from 'events'
+import type { WifiMode } from './CommandParser'
 
 // Why a light went away, worked out from what the hub saw and what the light said after it came back:
 // - its boot line (tally/src/my-app.lua): "booted because of POWER_ON, …" means it restarted; the reason says whether
 //   its power dropped, its program crashed, or it was asked to restart
 // - its Wi-Fi line (tally/src/my-wifi.lua): "Got disconnected from …. Reason BEACON_TIMEOUT" means it lost the Wi-Fi
-// - its health report every 10 s (tally/src/my-health.lua, from 0.9.37): uptime, free memory, Wi-Fi signal
+// - its health report every 10 s (tally/src/my-health.lua, from 0.9.37): uptime, free memory, Wi-Fi signal, and from
+//   0.9.45 the Wi-Fi mode while one is under test
 // - the hub's own view: when it last heard the light, whether the light was lit (on air, flashing) at that moment,
 //   and whether the hub had just asked it to restart (rename, update, new Wi-Fi) or the USB tools were in use.
 // The light cannot measure its supply voltage (the firmware has no ADC module), but a restart "as if switched on"
@@ -45,6 +47,9 @@ export type LightHealthSummary = {
   // its signal in its reports of the last 10 minutes, oldest first (one every 10 s): to see it change while the light
   // or the access point is moved
   signalHistory?: number[]
+  // while a Wi-Fi mode is under test (tally/src/my-wifi-mode.lua): the one in use and the one asked for; in use is n
+  // when the light could not join in the one asked for and went back until it restarts. Undefined: the usual mode.
+  wifiMode?: { inUse: WifiMode, wanted: WifiMode }
   uptime?: number
   heap?: number
   // since the hub started, newest first, at most 20
@@ -137,6 +142,7 @@ type Light = {
   rssi?: number
   // the signal in its recent reports, oldest first: [when, dBm]
   signals: [number, number][]
+  wifiMode?: { inUse: WifiMode, wanted: WifiMode }
   uptime?: number
   heap?: number
   expect?: { why: string, until: number }
@@ -240,10 +246,11 @@ export default class LightHealth extends EventEmitter {
 
   // the light's report every 10 s (my-health.lua): its signal, memory and how long it has run. Whether it restarted
   // comes from its boot line, which it always sends; the report adds the signal for the page and the advice.
-  report(name: string, uptime: number, heap: number, rssi: number) {
+  report(name: string, uptime: number, heap: number, rssi: number, wifiMode?: { inUse: WifiMode, wanted: WifiMode }) {
     const l = this.light(name)
     l.uptime = uptime
     l.heap = heap
+    l.wifiMode = wifiMode
     l.rssi = rssi === 0 ? undefined : rssi
     const t = this.now()
     if (l.rssi !== undefined) l.signals.push([t, l.rssi])
@@ -348,7 +355,7 @@ export default class LightHealth extends EventEmitter {
       kind = "memory"
     }
     const signalHistory = l.signals.filter(([at]) => t - at <= SIGNAL_SPAN).map(([, dbm]) => dbm)
-    return { light: name, status, kind, headline, advice, rssi: l.rssi, signal, signalHistory, uptime: l.uptime, heap: l.heap, incidents: l.incidents.slice(), lastHour }
+    return { light: name, status, kind, headline, advice, rssi: l.rssi, signal, signalHistory, wifiMode: l.wifiMode, uptime: l.uptime, heap: l.heap, incidents: l.incidents.slice(), lastHour }
   }
 
   all(names: string[]): LightHealthSummary[] {

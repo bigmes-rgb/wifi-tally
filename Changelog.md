@@ -3,6 +3,11 @@
 This is the `bigmes-rgb/wifi-tally` fork. Releases are published on this repository's
 [Releases page](https://github.com/bigmes-rgb/wifi-tally/releases) instead of npmjs.com.
 
+* [FEATURE] A Wi-Fi mode test for a light that keeps dropping off the Wi-Fi: its health (⋮ › Health, or the Health
+  page) offers Normal (802.11n), Longer range (802.11g) and Longest range (802.11b). The ESP8266 sends the older,
+  slower modes with more power, and a light needs little speed. The light restarts to switch. If it cannot join in
+  the mode 5 times in a row it goes back to Normal by itself until it restarts, and its health says so, so the test
+  can never strand it. Lights need "Update lights" first. The start-up program stays within the memory of 0.9.11.
 * [FEATURE] The hub from the OBS dock: the ⚙ at the top of the dock lists the hub's pages (the lights, health,
   switcher and settings, building a light, the flasher, the setup, using it in OBS) and opens the one you pick in a
   window of its own above OBS. One window: picking another page moves it there. The switcher's name at the top

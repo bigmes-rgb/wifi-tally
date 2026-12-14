@@ -1,6 +1,6 @@
 --- Saves settings the hub sends over the network: a new Wi-Fi ("wifi <ssid in hex> <password in hex>"),
 --- keeping the current one as the one to go back to (the light stays on its current network until that
---- goes away), or a new name ("name <name in hex>").
+--- goes away), a new name ("name <name in hex>"), or a Wi-Fi mode to try ("wifi mode g", see my-wifi-mode.lua).
 --- Loaded only when such a message arrives and dropped afterwards: the light has little memory, and
 --- having this in memory all the time made 0.9.12 stop answering.
 --- Returns a function(data) that saves it, answers the hub, and is true when the setting was saved.
@@ -67,9 +67,36 @@ local saveName = function(newName)
     return rewrite({ ["tally.name"] = true }, { "tally.name=" .. newName })
 end
 
--- Saves what the hub sent, answers it under the light's current name, and for a new name restarts the light
--- so it comes back under it. Answers true when the setting was saved.
+-- A Wi-Fi mode to try, "wifi mode g" or "wifi mode b", or back to the usual one, "wifi mode n" (my-wifi-mode.lua)
+local saveMode = function(mode)
+    if mode == "n" then
+        file.remove("wifi-mode")
+        return not file.exists("wifi-mode")
+    end
+    local f = file.open("wifi-mode", "w")
+    if not f then return false end
+    local ok = f:write(mode)
+    f:close()
+    return ok and true or false
+end
+
+-- Saves what the hub sent, answers it under the light's current name, and for a new name or Wi-Fi mode restarts
+-- the light so it comes back with it. Answers true when the setting was saved.
 return function(data)
+    local mode = data:match("^wifi mode ([bgn])%s*$")
+    if mode then
+        local ok = saveMode(mode)
+        MyTally:send(string.format('%s "%s" %s', ok and "wifimode-saved" or "wifimode-failed", MySettings:name(), mode))
+        if ok then
+            MyLog.info("Joining the Wi-Fi in 802.11" .. mode .. " from now on" .. (mode == "n" and "" or ", as a test") .. ". Restarting.")
+            -- the answer and the log line leave first. 802.11n is set here as well: the mode may outlast a restart.
+            tmr.create():alarm(500, tmr.ALARM_SINGLE, function()
+                wifi.setphymode(wifi.PHYMODE_N)
+                node.restart()
+            end)
+        end
+        return ok
+    end
     if data:sub(1, 5) == "wifi " then
         local hexSsid, hexPw = data:match("^wifi (%x+) (%x*)%s*$")
         local ok = hexSsid ~= nil and #hexSsid % 2 == 0 and #hexPw % 2 == 0 and saveWifi(fromHex(hexSsid), fromHex(hexPw))

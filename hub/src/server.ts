@@ -9,6 +9,7 @@ import UdpTallyDriver from './tally/UdpTallyDriver'
 import HubBeacon from './tally/HubBeacon'
 import { wifiProblem } from './tally/WifiHandover'
 import { nameProblem } from './tally/TallyName'
+import { isWifiMode, WifiMode } from './tally/CommandParser'
 import { AppConfiguration } from './lib/AppConfiguration'
 import { MixerDriver } from './lib/MixerDriver'
 import express from 'express'
@@ -343,6 +344,44 @@ io.on('connection', (socket: ServerSideSocket) => {
     console.info(`[tally] "${tallyName}" is being renamed to "${newName}"`)
     myLightHealth.expectRestart(tallyName, "renamed")
     socket.emit('tally.rename.result', { tallyName, newName, outcome: "sent" })
+  })
+  // A Wi-Fi mode to test on one light (tally/src/my-wifi-mode.lua): it saves it, answers, and restarts into it. A light
+  // from before 0.9.45 answers "wifi-failed": it does not know the message.
+  socket.on('tally.wifimode', (tallyName: string, mode: WifiMode) => {
+    const result = (outcome: "sent" | "saved" | "failed", problem?: string) => socket.emit('tally.wifimode.result', { tallyName, mode, outcome, problem })
+    if (!isWifiMode(mode)) { result("failed", "That is not a Wi-Fi mode."); return }
+    let answered = false
+    const done = () => {
+      answered = true
+      myEmitter.off('tally.wifimode', onAnswer)
+      myEmitter.off('tally.wifi', onOldLight)
+      clearTimeout(timer)
+    }
+    const onAnswer = (answer: { tallyName: string, mode: WifiMode, saved: boolean }) => {
+      if (answer.tallyName !== tallyName || answer.mode !== mode) return
+      done()
+      result(answer.saved ? "saved" : "failed", answer.saved ? undefined : "The light could not save it. Try again; if it keeps failing, install the light again over USB.")
+    }
+    const onOldLight = (answer: { tallyName: string, saved: boolean }) => {
+      if (answer.tallyName !== tallyName || answer.saved) return
+      done()
+      result("failed", "Its program is too old for this. Update the lights (Lights page, Update lights), then try again.")
+    }
+    const timer = setTimeout(() => {
+      if (answered) return
+      done()
+      result("failed", "The light did not answer. Update the lights (Lights page, Update lights), then try again.")
+    }, 20000)
+    myEmitter.on('tally.wifimode', onAnswer)
+    myEmitter.on('tally.wifi', onOldLight)
+    if (!myUdpTallyDriver.sendWifiMode(tallyName, mode)) {
+      done()
+      result("failed", "This light is not on the network right now.")
+      return
+    }
+    console.info(`[tally] "${tallyName}" is asked to join the Wi-Fi in 802.11${mode}`)
+    myLightHealth.expectRestart(tallyName, "a new Wi-Fi mode")
+    result("sent")
   })
   socket.on('tally.settings', (tallyName, tallyType, settings) => {
     const configuration = new TallyConfiguration()

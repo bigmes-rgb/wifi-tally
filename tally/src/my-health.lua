@@ -1,6 +1,7 @@
 --- Tells the hub how this light is doing, every 10 seconds: how long it has run since it last started, its free
---- memory and its Wi-Fi signal. With the boot line (my-app.lua: why it started) and the Wi-Fi line (my-wifi.lua:
---- why it lost the network), the hub tells why a light went away: its power, its Wi-Fi, or a crash.
+--- memory, its Wi-Fi signal, and its Wi-Fi mode while one is under test (my-wifi-mode.lua). With the boot line
+--- (my-app.lua: why it started) and the Wi-Fi line (my-wifi.lua: why it lost the network), the hub tells why a light
+--- went away: its power, its Wi-Fi, or a crash.
 --- It also lets a lonely light rest: after 2 minutes without a word from a hub (ACC Tally closed, or the room used
 --- without it) the light goes dark instead of blinking blue at the camera operator, and keeps looking quietly. The
 --- first word from a hub lights it again. A light just switched on blinks blue for those 2 minutes, so setting one
@@ -10,7 +11,11 @@
 
 local send = function()
     if not MyTally:isReady() then return end
-    MyTally:send(string.format('health "%s" %d %d %d', MySettings:name(), tmr.time(), node.heap(), wifi.sta.getrssi() or 0))
+    -- a Wi-Fi mode under test (my-wifi-mode.lua): the one in use, then the one asked for. Left out otherwise.
+    local inUse = ({ "b", "g", "n" })[wifi.getphymode()] or "n"
+    local wanted = _G.wifiModeWanted or "n"
+    local mode = (inUse ~= "n" or wanted ~= "n") and (" " .. inUse .. " " .. wanted) or ""
+    MyTally:send(string.format('health "%s" %d %d %d%s', MySettings:name(), tmr.time(), node.heap(), wifi.sta.getrssi() or 0, mode))
 end
 local REST_AFTER = 120 -- seconds without a hub
 local quiet = 0

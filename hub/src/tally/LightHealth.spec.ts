@@ -238,3 +238,14 @@ test("each light keeps its signal of the last 10 minutes, oldest first, to watch
   // a light it has heard nothing from has none
   expect(health.summary("Cam 2").signalHistory).toEqual([])
 })
+
+test("a light under a Wi-Fi mode test says the mode in use and the one asked for; a report without them is the usual mode", () => {
+  const { health } = setUp()
+  health.report("Cam 1", 100, 24000, -80, { inUse: "g", wanted: "g" })
+  expect(health.summary("Cam 1").wifiMode).toEqual({ inUse: "g", wanted: "g" })
+  // it could not join in 802.11b and went back
+  health.report("Cam 1", 110, 24000, -80, { inUse: "n", wanted: "b" })
+  expect(health.summary("Cam 1").wifiMode).toEqual({ inUse: "n", wanted: "b" })
+  health.report("Cam 1", 120, 24000, -80)
+  expect(health.summary("Cam 1").wifiMode).toBeUndefined()
+})
