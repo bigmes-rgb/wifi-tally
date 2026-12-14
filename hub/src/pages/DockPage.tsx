@@ -17,7 +17,7 @@ import Dimmer from '../components/Dimmer'
 import DockLogDialog from '../components/dock/DockLogDialog'
 import DockHealthDialog from '../components/dock/DockHealthDialog'
 import DockHubMenu, { openHub } from '../components/dock/DockHubMenu'
-import { HealthBadge } from '../components/health/LightHealthView'
+import { HealthBadge, SignalBars } from '../components/health/LightHealthView'
 import useLightHealth from '../hooks/useLightHealth'
 import DockTallyMenu, { DockMenuAnchor } from '../components/dock/DockTallyMenu'
 import RenameTally from '../components/RenameTally'
@@ -132,7 +132,7 @@ const useStyles = makeStyles(theme => ({
     borderBottom: "1px solid " + line,
     flexShrink: 0,
   },
-  brand: { display: "flex", alignItems: "center", gap: 7, minWidth: 0 },
+  brand: { display: "flex", alignItems: "center", gap: 7, minWidth: 0, flexShrink: 1 },
   mark: {
     position: "relative",
     width: 20, height: 20, borderRadius: 6, flexShrink: 0,
@@ -148,13 +148,13 @@ const useStyles = makeStyles(theme => ({
     background: GREEN,
   },
   dotOff: { background: RED, animation: "$blink 1.2s ease-in-out infinite" },
-  title: { fontSize: "0.8rem", fontWeight: 700, letterSpacing: "0.01em", whiteSpace: "nowrap" },
+  title: { fontSize: "0.8rem", fontWeight: 700, letterSpacing: "0.01em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 },
   mixer: {
     display: "inline-flex", alignItems: "center", gap: 5,
     padding: "1px 7px 1px 6px", borderRadius: 10,
     fontSize: "0.64rem", fontWeight: 600, letterSpacing: "0.02em",
     background: "rgba(255,255,255,0.06)", color: theme.palette.text.secondary,
-    whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0,
+    whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0, flexShrink: 2,
   },
   mixerLink: {
     cursor: "pointer", border: "none", fontFamily: "inherit", outline: "none",
@@ -304,6 +304,7 @@ const useStyles = makeStyles(theme => ({
   tagMissing: { borderColor: AMBER, color: AMBER },
   tagFlash: { background: "#fff", borderColor: "#fff", color: "#222" },
   phone: { flexShrink: 0, fontSize: "0.85rem", opacity: 0.6 },
+  signal: { flexShrink: 0, display: "block" },
   // the light's menu; it does not flash the light, the rest of the row does
   more: {
     flexShrink: 0,
@@ -341,6 +342,17 @@ const useStyles = makeStyles(theme => ({
   count: { whiteSpace: "nowrap", fontWeight: 600 },
   hint: { opacity: 0.7, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 },
 
+  // a narrow dock: the mark says who we are, the room goes to the switcher's name and the tools
+  "@media (max-width: 290px)": {
+    title: { display: "none" },
+    bar: { gap: 6, padding: "6px 4px 6px 8px" },
+  },
+  // a very narrow dock: the lights' names before their inputs
+  "@media (max-width: 240px)": {
+    tool: { minWidth: 26, padding: "0 4px !important" },
+    input: { display: "none" },
+    row: { gap: 4 },
+  },
   // a very low dock: the essentials only
   "@media (max-height: 300px)": {
     foot: { display: "none" },
@@ -488,9 +500,18 @@ function DockPage() {
                       data-testid={`dock-${tally.name}`} data-state={state} role="button" tabIndex={0}>
                       <span className={classes.text}>
                         <span className={classes.name}>{tally.name}</span>
-                        <span className={classes.input}>{tally.isPatched() ? channelLabel(tally.channelId, channels) : "No input"}</span>
+                        {/* no input: its tag says so */}
+                        {tally.isPatched() && <span className={classes.input}>{channelLabel(tally.channelId, channels)}</span>}
                       </span>
-                      {!tally.isWebTally() && <HealthBadge health={health?.get(tally.name)} onColour={state === "program" || state === "preview"} />}
+                      {/* a weak signal is said by the bars beside it; other trouble by its icon */}
+                      {!tally.isWebTally() && !(health?.get(tally.name)?.kind === "signal" && tally.isActive()) && <HealthBadge health={health?.get(tally.name)} onColour={state === "program" || state === "preview"} />}
+                      {/* its Wi-Fi, while it is there to say: a light that keeps dropping out shows why at a glance */}
+                      {!tally.isWebTally() && tally.isActive() && health?.get(tally.name)?.rssi !== undefined && (() => {
+                        const h = health!.get(tally.name)!
+                        return <Tooltip title={`Wi-Fi signal: ${h.signal}, ${h.rssi} dBm. ⋮ › Health for more.`}>
+                          <span className={classes.signal} data-testid={`dock-${tally.name}-signal`}><SignalBars rssi={h.rssi} size={13} onColour={state === "program" || state === "preview"} /></span>
+                        </Tooltip>
+                      })()}
                       {tally.isWebTally() && <Tooltip title="A phone"><PhoneIphoneIcon className={classes.phone} /></Tooltip>}
                       {tag && <span className={[classes.tag, tagClass].join(" ")}>{tag}</span>}
                       <IconButton size="small" className={classes.more} aria-label={`${tally.name} menu`} aria-haspopup="true"

@@ -42,6 +42,9 @@ export type LightHealthSummary = {
   advice?: string
   rssi?: number
   signal?: "excellent" | "good" | "fair" | "weak"
+  // its signal in its reports of the last 10 minutes, oldest first (one every 10 s): to see it change while the light
+  // or the access point is moved
+  signalHistory?: number[]
   uptime?: number
   heap?: number
   // since the hub started, newest first, at most 20
@@ -52,6 +55,8 @@ export type LightHealthSummary = {
 
 const MINUTE = 60 * 1000
 const HOUR = 60 * MINUTE
+// how far back a light's signal readings go
+export const SIGNAL_SPAN = 10 * MINUTE
 
 export const signalWords = (rssi?: number): LightHealthSummary["signal"] => {
   if (rssi === undefined || rssi === 0) return undefined
@@ -130,6 +135,8 @@ type Light = {
   lastHeard?: number
   lastLitAt?: number
   rssi?: number
+  // the signal in its recent reports, oldest first: [when, dBm]
+  signals: [number, number][]
   uptime?: number
   heap?: number
   expect?: { why: string, until: number }
@@ -151,7 +158,7 @@ export default class LightHealth extends EventEmitter {
 
   private light(name: string): Light {
     let l = this.lights.get(name)
-    if (!l) { l = { incidents: [] }; this.lights.set(name, l) }
+    if (!l) { l = { incidents: [], signals: [] }; this.lights.set(name, l) }
     return l
   }
 
@@ -238,6 +245,9 @@ export default class LightHealth extends EventEmitter {
     l.uptime = uptime
     l.heap = heap
     l.rssi = rssi === 0 ? undefined : rssi
+    const t = this.now()
+    if (l.rssi !== undefined) l.signals.push([t, l.rssi])
+    while (l.signals.length > 0 && t - l.signals[0][0] > SIGNAL_SPAN) l.signals.shift()
     this.emit('change')
   }
 
@@ -337,7 +347,8 @@ export default class LightHealth extends EventEmitter {
       advice = "Install the light again over USB (Build a light) so its program runs from the flash."
       kind = "memory"
     }
-    return { light: name, status, kind, headline, advice, rssi: l.rssi, signal, uptime: l.uptime, heap: l.heap, incidents: l.incidents.slice(), lastHour }
+    const signalHistory = l.signals.filter(([at]) => t - at <= SIGNAL_SPAN).map(([, dbm]) => dbm)
+    return { light: name, status, kind, headline, advice, rssi: l.rssi, signal, signalHistory, uptime: l.uptime, heap: l.heap, incidents: l.incidents.slice(), lastHour }
   }
 
   all(names: string[]): LightHealthSummary[] {

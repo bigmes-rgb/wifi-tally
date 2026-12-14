@@ -13,10 +13,10 @@ import TallySettingsField from './TallySettingsField';
 
 const useStyles = makeStyles(theme => ({
   input: {
-    margin: theme.spacing(0, 0, 2, 0),
+    margin: theme.spacing(0, 0, 2.25, 0),
   },
   checkboxLabel: {
-    fontSize: "1em",
+    fontSize: theme.typography.pxToRem(14),
   }
 }))
 

@@ -7,7 +7,8 @@ const useStyles = makeStyles(theme => ({
     borderBottom: "1px solid " + theme.palette.background.default,
     display: "flex",
     justifyContent: "space-between",
-    alignItems: "baseline",
+    alignItems: "center",
+    gap: theme.spacing(1),
     paddingRight: theme.spacing(1),
   },
   content: {
@@ -20,6 +21,8 @@ const useStyles = makeStyles(theme => ({
   },
   actionsLeft: {
   },
+  // from the theme: the hub's size in the hub, the dock's smaller one in the dock
+  titleText: { fontSize: theme.typography.pxToRem(17), fontWeight: 700, lineHeight: 1.3, minWidth: 0, overflowWrap: "anywhere" },
 }))
 
 type FormDialogProps = {
@@ -46,8 +49,8 @@ function FormDialog(props: FormDialogProps) {
         onSubmit && onSubmit()
       }}>
         <DialogTitle className={classes.title} disableTypography={true}>
-          <Typography variant="h2" style={{ fontSize: "1.2rem", fontWeight: 700 }}>{label}</Typography>
-          <IconButton aria-label="Close Dialog" onClick={onClose}>
+          <Typography variant="h2" className={classes.titleText}>{label}</Typography>
+          <IconButton aria-label="Close Dialog" onClick={onClose} size="small">
             <CloseIcon />
           </IconButton>
         </DialogTitle>

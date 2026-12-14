@@ -10,7 +10,8 @@ const useStyles = makeStyles(theme => ({
   button: { textTransform: "none", whiteSpace: "nowrap" },
   icon: { marginRight: theme.spacing(1) },
   body: { display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" },
-  qr: { width: "min(240px, 70vw)", height: "min(240px, 70vw)", borderRadius: 8, display: "block" },
+  // as big as the window allows, a short one (an OBS dock) too; never squeezed by the words under it
+  qr: { width: "min(240px, 70vw, 55vh)", height: "min(240px, 70vw, 55vh)", borderRadius: 8, display: "block", flexShrink: 0 },
   url: { fontFamily: "monospace", fontSize: "0.85rem", marginTop: theme.spacing(1), userSelect: "all", wordBreak: "break-all" },
   addresses: { display: "flex", flexWrap: "wrap", gap: theme.spacing(0.5), justifyContent: "center", marginTop: theme.spacing(1) },
   steps: { textAlign: "left", margin: theme.spacing(2, 0, 0), paddingLeft: theme.spacing(2.5), "& li": { marginBottom: theme.spacing(0.5) } },

@@ -339,3 +339,26 @@ test("the ⚙ opens any page of the hub in the hub's own window, as do the switc
     spy.mockRestore()
   }
 })
+
+test("each light's Wi-Fi signal shows as bars on its row while it is there; a weak one says it with the bars alone", () => {
+  open()
+  hubSays()
+  lights(light("Cam 1", "1"), light("Cam 2", "2"), light("Gone", "3", ConnectionState.DISCONNECTED))
+  act(() => {
+    server.emitServerEvent('health.state', [
+      { light: "Cam 1", status: "ok", headline: "Running well", incidents: [], lastHour: 0, rssi: -58, signal: "excellent" },
+      { light: "Cam 2", status: "watch", kind: "signal", headline: "Weak Wi-Fi signal (-81 dBm)", incidents: [], lastHour: 0, rssi: -81, signal: "weak", signalHistory: [-77, -84, -81] },
+      { light: "Gone", status: "ok", headline: "Running well", incidents: [], lastHour: 0, rssi: -60, signal: "excellent" },
+    ])
+  })
+  expect(screen.getByTestId("dock-Cam 1-signal").querySelector("svg")!.getAttribute("data-bars")).toBe("4")
+  expect(screen.getByTestId("dock-Cam 2-signal").querySelector("svg")!.getAttribute("data-bars")).toBe("1")
+  expect(screen.queryByTestId("health-badge-Cam 2")).toBeNull()
+  // an old reading is not shown for a light that is not there
+  expect(screen.queryByTestId("dock-Gone-signal")).toBeNull()
+  // its health has the last minutes as a line, and what helps
+  fireEvent.click(screen.getByTestId("dockmenu-open-Cam 2"))
+  fireEvent.click(screen.getByTestId("dockmenu-health"))
+  expect(screen.getByTestId("signal-trace").textContent).toContain("now -81 dBm · lowest -84 dBm")
+  expect(screen.getByTestId("signal-tips").textContent).toContain("-67 dBm or better")
+})

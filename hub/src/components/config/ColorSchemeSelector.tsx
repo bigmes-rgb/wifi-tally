@@ -11,18 +11,21 @@ const useStyle = makeStyles(theme => ({
   },
   selection: {
     display: "flex",
-    verticalAlign: "center",
+    alignItems: "center",
     justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: theme.spacing(1),
+    marginBottom: theme.spacing(0.5),
+    fontSize: theme.typography.pxToRem(13.5),
   },
   buttonGroup: {
-    display: "inline-block",
-    marginBottom: theme.spacing(1),
+    display: "flex",
+    flexWrap: "wrap",
+    gap: theme.spacing(0.75),
   },
-  button: {
-    marginRight: theme.spacing(1),
-  },
+  button: {},
   preview: {
-    padding: theme.spacing(1, 1.6),
+    padding: "0.45em 0.7em",
     display: "inline-block",
     height: "1em",
     width: "1em",
@@ -41,6 +44,7 @@ const useStyle = makeStyles(theme => ({
     },
   },
   previewContainer: {
+    display: "flex",
     opacity: 1,
     transition: "opacity .5s"
   },

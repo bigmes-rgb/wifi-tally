@@ -11,7 +11,7 @@ import CloseIcon from '@material-ui/icons/Close'
 import UsbIcon from '@material-ui/icons/Usb'
 import SystemUpdateAltIcon from '@material-ui/icons/SystemUpdateAlt'
 import TallyMenu from './TallyMenu'
-import { HealthBadge } from './health/LightHealthView'
+import { HealthBadge, SignalBars } from './health/LightHealthView'
 import useLightHealth from '../hooks/useLightHealth'
 import { Link as RouterLink } from 'react-router-dom'
 import { AMBER, DM, GREEN, LN, LN2, RED, TX, levelFill, levelInk, levelLine, tint } from './layout/palette'
@@ -111,6 +111,7 @@ const useStyles = makeStyles(theme => {
         footDot: { width: 7, height: 7, borderRadius: 4, background: "#4a5464", flexShrink: 0 },
         footOn: { color: TX, "& $footDot": { background: GREEN } },
         footMissing: { color: AMBER, "& $footDot": { background: AMBER } },
+        footSignal: { display: "inline-flex", alignItems: "center", gap: 4, flexShrink: 0, whiteSpace: "nowrap" },
         footAddress: {
             fontVariantNumeric: "tabular-nums",
             whiteSpace: "nowrap",
@@ -244,7 +245,8 @@ function Tally({ tally, className }: TallyProps) {
                 <span className={[classes.footState, isActive ? (tally.isMissing() ? classes.footMissing : classes.footOn) : ""].join(" ")} data-testid={`tally-${tally.name}-state`}>
                     <span className={classes.footDot} />{ isActive ? (tally.isMissing() ? "missing": "connected") : "disconnected" }
                 </span>
-                {tally.isUdpTally() && tally.address && tally.port && (<span className={classes.footAddress}>{tally.address}:{tally.port}</span>)}
+                {health?.rssi !== undefined && isActive && <span className={classes.footSignal} title={`Wi-Fi signal: ${health.signal}`} data-testid={`tally-${tally.name}-signal`}><SignalBars rssi={health.rssi} size={13} />{health.rssi} dBm</span>}
+                {tally.isUdpTally() && tally.address && tally.port && (<span className={classes.footAddress} title={`${tally.address}:${tally.port}`}>{tally.address}</span>)}
                 {tally.isWebTally() && <span className={classes.footAddress}>Phone or browser</span>}
             </div>
         </Paper>
