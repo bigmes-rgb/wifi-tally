@@ -8,6 +8,7 @@ import CommandParser from './CommandParser'
 import TallyContainer from './TallyContainer'
 import UdpTallyDriver from './UdpTallyDriver'
 import { wifiProblem } from './WifiHandover'
+import LightHealth from './LightHealth'
 
 describe("wifiProblem()", () => {
   test.each([
@@ -101,6 +102,46 @@ test("the hub renames one light over the network, and moves its channel to the n
     await new Promise(resolve => setTimeout(resolve, 200))
     expect(container.get("Cam 1", "udp")).toBeUndefined()
     expect(container.get("Stage left", "udp")?.channelId).toBe("3")
+  } finally {
+    light.close()
+    driver.close()
+  }
+})
+
+test("the hub sends one light a Wi-Fi mode to test, passes on its answer, and keeps the mode its reports tell", async () => {
+  const emitter = new EventEmitter() as any
+  const configuration = new AppConfiguration(emitter)
+  configuration.tallyPort = 43000 + Math.floor(Math.random() * 900)
+  const container = new TallyContainer(configuration, emitter)
+  const driver = new UdpTallyDriver(configuration, container)
+  const health = new LightHealth()
+  driver.health = health
+  const light = dgram.createSocket('udp4')
+  const received: string[] = []
+  const answers: any[] = []
+  emitter.on('tally.wifimode', (a: any) => answers.push(a))
+  try {
+    await new Promise<void>(resolve => light.bind(0, "127.0.0.1", () => resolve()))
+    light.on('message', msg => {
+      const text = msg.toString()
+      if (text.startsWith("wifi mode ")) {
+        received.push(text)
+        light.send('wifimode-saved "Cam 1" g', configuration.tallyPort, "127.0.0.1")
+      }
+    })
+    expect(driver.sendWifiMode("Cam 1", "g")).toBe(false) // not on the network yet
+    await new Promise(resolve => setTimeout(resolve, 100))
+    light.send('tally-ho "Cam 1"', configuration.tallyPort, "127.0.0.1")
+    await new Promise(resolve => setTimeout(resolve, 200))
+
+    expect(driver.sendWifiMode("Cam 1", "g")).toBe(true)
+    await new Promise(resolve => setTimeout(resolve, 100))
+    expect(received).toEqual(["wifi mode g"])
+    expect(answers).toEqual([{ tallyName: "Cam 1", mode: "g", saved: true }])
+
+    light.send('health "Cam 1" 12 21000 -79 g g', configuration.tallyPort, "127.0.0.1")
+    await new Promise(resolve => setTimeout(resolve, 100))
+    expect(health.summary("Cam 1").wifiMode).toEqual({ inUse: "g", wanted: "g" })
   } finally {
     light.close()
     driver.close()

@@ -13,7 +13,8 @@ local function board(opts)
     _G.resting = nil
     _G.MySettings = { name = function() return "Cam 1" end }
     _G.node = { heap = function() return 23456 end }
-    _G.wifi = { sta = { getrssi = function() return opts.rssi end } }
+    _G.wifi = { sta = { getrssi = function() return opts.rssi end }, getphymode = function() return opts.phymode or 3 end }
+    _G.wifiModeWanted = opts.wanted
     _G.tmr = {
         ALARM_AUTO = "auto",
         time = function() return opts.uptime or 3725 end,
@@ -37,6 +38,20 @@ describe("the light's health report", function()
         local b = board({ rssi = nil })
         b.send()
         assert.are.same({ 'health "Cam 1" 3725 23456 0' }, b.sent)
+    end)
+
+    it("adds the Wi-Fi mode in use and the one asked for while a mode is under test", function()
+        local b = board({ rssi = -80, phymode = 2, wanted = "g" })
+        b.send()
+        assert.are.same({ 'health "Cam 1" 3725 23456 -80 g g' }, b.sent)
+        -- it went back to 802.11n after failing to join in 802.11b
+        b = board({ rssi = -80, phymode = 3, wanted = "b" })
+        b.send()
+        assert.are.same({ 'health "Cam 1" 3725 23456 -80 n b' }, b.sent)
+        -- a mode left over from before, with none asked for: the hub shows it, so it can be set back
+        b = board({ rssi = -80, phymode = 2 })
+        b.send()
+        assert.are.same({ 'health "Cam 1" 3725 23456 -80 g n' }, b.sent)
     end)
 
     it("says nothing while it cannot reach the network", function()

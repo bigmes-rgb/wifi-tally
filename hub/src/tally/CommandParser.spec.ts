@@ -96,3 +96,17 @@ test("a light's health report: uptime, free memory, Wi-Fi signal (0 when it has 
   expect(CommandParser.parse('health "Cam 1" 12 20000 0')).toMatchObject({ rssi: 0 })
   expect(() => CommandParser.parse('health "Cam 1" lots')).toThrow()
 })
+
+test("a light's health report with a Wi-Fi mode under test: the one in use, then the one asked for", () => {
+  expect(CommandParser.parse('health "Cam 1" 3725 23456 -80 g g')).toEqual({ command: "health", tallyName: "Cam 1", uptime: 3725, heap: 23456, rssi: -80, wifiMode: { inUse: "g", wanted: "g" } })
+  // it could not join in 802.11b and went back to n
+  expect(CommandParser.parse('health "Cam 1" 3725 23456 -80 n b')).toMatchObject({ wifiMode: { inUse: "n", wanted: "b" } })
+  expect(() => CommandParser.parse('health "Cam 1" 3725 23456 -80 x g')).toThrow()
+  expect(() => CommandParser.parse('health "Cam 1" 3725 23456 -80 g')).toThrow()
+})
+
+test("a light's answer to a Wi-Fi mode", () => {
+  expect(CommandParser.parse('wifimode-saved "Cam 1" g')).toEqual({ command: "wifimode-answer", tallyName: "Cam 1", mode: "g", saved: true })
+  expect(CommandParser.parse('wifimode-failed "Cam 1" b')).toEqual({ command: "wifimode-answer", tallyName: "Cam 1", mode: "b", saved: false })
+  expect(() => CommandParser.parse('wifimode-saved "Cam 1"')).toThrow()
+})

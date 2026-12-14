@@ -2,7 +2,7 @@ import { ConnectionState, UdpTally } from '../domain/Tally'
 import dgram from 'dgram'
 import { ChannelList } from '../lib/MixerCommunicator'
 import { AppConfiguration } from '../lib/AppConfiguration'
-import CommandParser, { InvalidCommandError } from './CommandParser'
+import CommandParser, { InvalidCommandError, WifiMode } from './CommandParser'
 import CommandCreator from './CommandCreator'
 import TallyContainer from './TallyContainer'
 import Log, { Severity } from '../domain/Log'
@@ -125,10 +125,13 @@ class UdpTallyDriver {
                 this.health?.logged(tallyName, log.message)
             } else if (command.command === "health") {
                 this.tallyReported(command.tallyName, rinfo)
-                this.health?.report(command.tallyName, command.uptime, command.heap, command.rssi)
+                this.health?.report(command.tallyName, command.uptime, command.heap, command.rssi, command.wifiMode)
             } else if (command.command === "wifi-answer") {
                 this.tallyReported(command.tallyName, rinfo)
                 this.container.emitter.emit('tally.wifi', { tallyName: command.tallyName, saved: command.saved })
+            } else if (command.command === "wifimode-answer") {
+                this.tallyReported(command.tallyName, rinfo)
+                this.container.emitter.emit('tally.wifimode', { tallyName: command.tallyName, mode: command.mode, saved: command.saved })
             } else if (command.command === "update-answer") {
                 this.tallyReported(command.tallyName, rinfo)
                 this.container.emitter.emit('tally.updated', { tallyName: command.tallyName, stamp: command.stamp, outcome: command.outcome })
@@ -237,6 +240,16 @@ class UdpTallyDriver {
         const tally = this.container.get(tallyName, "udp")
         if (!(tally instanceof UdpTally) || !tally.isConnected()) return false
         this.send(`name ${Buffer.from(newName, "utf8").toString("hex")}`, tally.port, tally.address)
+        return true
+    }
+
+    // Tells one light the Wi-Fi mode to join in (see tally/src/my-wifi-mode.lua): b or g to test their range, n for the
+    // usual one. It answers "wifimode-saved" and restarts into it, or "wifimode-failed"; a light from before 0.9.45
+    // answers "wifi-failed". Returns false when the light is not on the network now.
+    sendWifiMode(tallyName: string, mode: WifiMode): boolean {
+        const tally = this.container.get(tallyName, "udp")
+        if (!(tally instanceof UdpTally) || !tally.isConnected()) return false
+        this.send(`wifi mode ${mode}`, tally.port, tally.address)
         return true
     }
 

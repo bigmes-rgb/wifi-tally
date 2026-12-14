@@ -2,15 +2,17 @@ import { Button, ButtonProps, alpha, lighten, makeStyles } from '@material-ui/co
 import React from 'react'
 
 const useStyles = makeStyles(theme => ({
+  // in em of a size from the theme, so it is smaller in the OBS dock's smaller type
   root: {
-    padding: theme.spacing(0, 2),
-    height: theme.spacing(4),
-    borderRadius: theme.spacing(4) /2,
+    padding: "0 1.1em",
+    height: "2.2em",
+    minWidth: 0,
+    borderRadius: "1.2em",
     textTransform: "none",
     fontWeight: "normal",
     whiteSpace: "nowrap",
     textOverflow: "ellipsis",
-    fontSize: "0.8125rem",
+    fontSize: theme.typography.pxToRem(13),
   },
   contained: {
     color: theme.palette.common.white,

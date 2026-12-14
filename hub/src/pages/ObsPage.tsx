@@ -125,7 +125,7 @@ function ObsPage() {
       <Paper className={classes.card} data-testid="obs-hub">
         <span className={classes.kind}>For everything else</span>
         <h2 className={classes.title}>The hub</h2>
-        <p className={classes.text}>Every page of this window: the lights, their health, the switcher, building and updating lights. Float it for a window of its own, as the X70 Head window has.</p>
+        <p className={classes.text}>Every page of this window: the lights, their health, the switcher, building and updating lights. Float it for a window of its own, as the X70 Head window has. Or skip it: the ⚙ at the top of the dock opens the hub in a window whenever you need it.</p>
         <Field label="Name" value="ACC Tally Hub" testId="obs-hub-name" />
         <Field label="URL" value={`${origin}/`} testId="obs-hub-url" />
       </Paper>
@@ -141,7 +141,7 @@ function ObsPage() {
           {onThisComputer
             ? <>These addresses work in OBS on this computer.{elsewhere && <> For OBS on another computer, use <strong>{elsewhere}</strong> in their place.</>}</>
             : <>These addresses work from any computer on this network. For OBS on the hub's own computer, <strong>http://localhost{window.location.port ? ":" + window.location.port : ""}</strong> works too.</>}
-          {" "}Already have the dock? Only the hub is new.
+          {" "}Already have the dock? Its ⚙ opens the hub; adding the hub as a dock as well is up to you.
         </div>
       </div>
       <ObsPicture className={classes.picture} />

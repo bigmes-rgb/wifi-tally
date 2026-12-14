@@ -159,7 +159,8 @@ const useStyles = makeStyles(theme => ({
     paddingTop: 12,
     display: "flex",
     "& button": { marginLeft: 4, color: DM },
-    [RAIL]: { justifyContent: "center", "& button": { marginLeft: 0, fontSize: "0.62rem", padding: "4px 0", minWidth: 0 } },
+    // the icon rail has room for the dot and the version only; a click says the rest
+    [RAIL]: { justifyContent: "center", "& button": { marginLeft: 0, fontSize: "0.62rem", padding: "4px 0", minWidth: 0 }, "& .app-version-words": { display: "none" } },
   },
 
   main: {
@@ -172,8 +173,9 @@ const useStyles = makeStyles(theme => ({
   },
 }))
 
-type NavItem = { to: string, label: string, icon: React.ElementType, testId: string, on: (path: string) => boolean }
-const NAV: (NavItem | string)[] = [
+export type NavItem = { to: string, label: string, icon: React.ElementType, testId: string, on: (path: string) => boolean }
+// the hub's pages, in groups; the OBS dock's ⚙ menu lists the same
+export const NAV: (NavItem | string)[] = [
   "Run",
   { to: "/", label: "Lights", icon: EmojiObjectsOutlinedIcon, testId: "nav-lights", on: p => p === "/" || p.startsWith("/tally/") },
   { to: "/health", label: "Health", icon: FavoriteBorderIcon, testId: "nav-health", on: p => p.startsWith("/health") },

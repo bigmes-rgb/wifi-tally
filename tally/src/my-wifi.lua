@@ -19,6 +19,12 @@ _G.MyWifi = {
         local ssid, pwd = currentNetwork()
         MyLog.info("Connect to WiFi " .. ssid)
         wifi.setmode(wifi.STATION)
+        -- a Wi-Fi mode under test, from the hub (my-wifi-mode.lua, loaded only then). Whatever goes wrong
+        -- in it, the light still connects.
+        if file.exists("wifi-mode") then
+            local ok, setMode = pcall(require, "my-wifi-mode")
+            if ok then pcall(setMode, failures) end
+        end
         wifi.sta.config({
             ssid = ssid,
             pwd = pwd,
@@ -27,9 +33,6 @@ _G.MyWifi = {
         })
         wifi.sta.sethostname(MySettings:hostName())
         wifi.sta.connect()
-    end,
-    disconnect = function()
-        wifi.sta.disconnect()
     end,
     isConnected = function()
         -- wifi.sta.status() returns wifi.STA_GOTIP even when the tally was thrown out of wifi -> so it's no good choice
@@ -62,9 +65,9 @@ wifi.eventmon.register(wifi.eventmon.STA_DISCONNECTED, function(T)
 
     MyLog.error("Got disconnected from " ..T.SSID .. ". Reason " .. humanReadable)
 
+    -- in a row, since it last got an address: my-wifi-mode.lua counts them too
     failures = failures + 1
-    if failures >= 3 and MySettings:staPrevSsid() then
-        failures = 0
+    if failures % 3 == 0 and MySettings:staPrevSsid() then
         usingPrevious = not usingPrevious
         MyLog.warning("Trying the " .. (usingPrevious and "previous" or "new") .. " Wi-Fi " .. (currentNetwork()) .. " instead.")
     end
@@ -90,6 +93,6 @@ wifi.eventmon.register(wifi.eventmon.STA_DHCP_TIMEOUT, function()
     MyLog.error("DHCP timeout")
 
     MyLed.waitForWifiConnection()
-    MyWifi.disconnect()
+    wifi.sta.disconnect()
     tmr.create():alarm(200, tmr.ALARM_SINGLE, MyWifi.connect)
 end)

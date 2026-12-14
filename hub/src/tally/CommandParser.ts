@@ -37,6 +37,10 @@ export type UpdateAnswerCommand = {
   outcome: "saved" | "failed" | "done" // saved: fetched, restarting into it; done: already runs it
 }
 
+// the light's Wi-Fi mode: 802.11b, g or n. n is the usual one; b and g are a test of their range (tally/src/my-wifi-mode.lua)
+export type WifiMode = "b" | "g" | "n"
+export const isWifiMode = (s: unknown): s is WifiMode => s === "b" || s === "g" || s === "n"
+
 // how a light is doing, every 10 s (see tally/src/my-health.lua): rssi 0 means it has no Wi-Fi signal to tell
 export type HealthCommand = {
   command: "health"
@@ -44,9 +48,20 @@ export type HealthCommand = {
   uptime: number // seconds since it started
   heap: number // bytes of free memory
   rssi: number // dBm
+  // while a Wi-Fi mode is under test (from 0.9.45): the one in use, and the one asked for. They differ when the
+  // light could not join in the one asked for and went back to n until it restarts.
+  wifiMode?: { inUse: WifiMode, wanted: WifiMode }
 }
 
-export type TallySentCommand = TallyHoCommand | LogCommand | WifiAnswerCommand | NameAnswerCommand | UpdateAnswerCommand | HealthCommand
+// a light's answer to a Wi-Fi mode sent by the hub: saved, and it restarts to use it
+export type WifiModeAnswerCommand = {
+  command: "wifimode-answer"
+  tallyName: string
+  mode: WifiMode
+  saved: boolean // "wifimode-saved"; "wifimode-failed" when the light could not save it
+}
+
+export type TallySentCommand = TallyHoCommand | LogCommand | WifiAnswerCommand | NameAnswerCommand | UpdateAnswerCommand | HealthCommand | WifiModeAnswerCommand
 
 export class InvalidCommandError extends Error {
   constructor(...args) {
@@ -61,9 +76,11 @@ class TallyCommandParser {
     if (msg.startsWith("tally-ho ")) {
         return this.parseTallyHo(msg)
     } else if (msg.startsWith("health ")) {
-        const result = msg.match(/^health "([^"]+)" (\d+) (\d+) (-?\d+)$/)
+        const result = msg.match(/^health "([^"]+)" (\d+) (\d+) (-?\d+)(?: ([bgn]) ([bgn]))?$/)
         if (result === null) { throw new InvalidCommandError(msg) }
-        return { command: "health", tallyName: result[1], uptime: Number(result[2]), heap: Number(result[3]), rssi: Number(result[4]) }
+        const command: HealthCommand = { command: "health", tallyName: result[1], uptime: Number(result[2]), heap: Number(result[3]), rssi: Number(result[4]) }
+        if (result[5]) command.wifiMode = { inUse: result[5] as WifiMode, wanted: result[6] as WifiMode }
+        return command
     } else if (msg.startsWith("log ")) {
         return this.parseLog(msg)
     } else if (msg.startsWith("wifi-saved ") || msg.startsWith("wifi-failed ")) {
@@ -75,6 +92,10 @@ class TallyCommandParser {
         const result = msg.match(/^(name-saved|name-failed) "([^"]+)"(?: "([^"]*)")?$/)
         if (result === null) { throw new InvalidCommandError(msg) }
         return { command: "name-answer", tallyName: result[2], newName: result[3] || "", saved: result[1] === "name-saved" }
+    } else if (msg.startsWith("wifimode-")) {
+        const result = msg.match(/^wifimode-(saved|failed) "([^"]+)" ([bgn])$/)
+        if (result === null) { throw new InvalidCommandError(msg) }
+        return { command: "wifimode-answer", tallyName: result[2], mode: result[3] as WifiMode, saved: result[1] === "saved" }
     } else if (msg.startsWith("update-")) {
         const result = msg.match(/^update-(saved|failed|done) "([^"]+)"(?: "([^"]*)")?$/)
         if (result === null) { throw new InvalidCommandError(msg) }

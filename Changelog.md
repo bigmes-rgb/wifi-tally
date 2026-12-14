@@ -3,6 +3,32 @@
 This is the `bigmes-rgb/wifi-tally` fork. Releases are published on this repository's
 [Releases page](https://github.com/bigmes-rgb/wifi-tally/releases) instead of npmjs.com.
 
+* [CHANGE] The Health page, calmer: it says first whether the lights are all right (in green, or what needs a look
+  in amber with "What to do"), then lists each light on one row with how it is, its Wi-Fi, its drop-outs and how
+  long it has run. A row opens to the rest, set out in three parts: its Wi-Fi signal, the light, and what happened.
+  The tips for a better signal and the Wi-Fi mode test are one tap away instead of filling every card, and only the
+  latest few events show until "Show all". The dock's health window has the same layout.
+* [FEATURE] A Wi-Fi mode test for a light that keeps dropping off the Wi-Fi: its health (⋮ › Health, or the Health
+  page) offers Normal (802.11n), Longer range (802.11g) and Longest range (802.11b). The ESP8266 sends the older,
+  slower modes with more power, and a light needs little speed. The light restarts to switch. If it cannot join in
+  the mode 5 times in a row it goes back to Normal by itself until it restarts, and its health says so, so the test
+  can never strand it. Lights need "Update lights" first. The start-up program stays within the memory of 0.9.11.
+* [FEATURE] The hub from the OBS dock: the ⚙ at the top of the dock lists the hub's pages (the lights, health,
+  switcher and settings, building a light, the flasher, the setup, using it in OBS) and opens the one you pick in a
+  window of its own above OBS. One window: picking another page moves it there. The switcher's name at the top
+  opens the switcher settings the same way, and so does "Build one" when there are no lights yet.
+* [FEATURE] Each light's Wi-Fi signal where it is seen: four bars on its row in the OBS dock and with its dBm on its
+  card in the hub. Its health (⋮ › Health, or the Health page) draws its signal over the last 10 minutes against
+  good, fair and weak, so moving the light or the access point shows at once whether it helped, with what helps a
+  light that keeps losing its Wi-Fi.
+* [CHANGE] The OBS dock fits a narrow or short dock: its title gives way to the switcher's name instead of running
+  under it, a very narrow dock keeps the lights' names before their inputs, a light's settings are set in the dock's
+  smaller type, and the QR code for a phone is never squeezed to a dot.
+* [CHANGE] The OBS dock says where ACC Tally's own update stands all the time, at the bottom left: a green dot when
+  it is up to date, "downloading 40%" while a new version comes in, and "update ready" in blue once it is in, which
+  a click turns into "Restart and update". The blue "Update ready" line under the top bar is a card like the dock's
+  others. In the hub's narrow side bar the version no longer runs out of its column.
+* [BUGFIX] Saving a light's new name or its settings sent them twice.
 * [CHANGE] The OBS dock lists each light on one line (its name, then its input in grey), about 30 px tall
   instead of 47, so a short dock shows every light; the count of lights on moved to the bottom line. Dialogs opened
   from the dock (the pre-service check, rename, settings, log) keep the hub's look: sentence-case buttons and

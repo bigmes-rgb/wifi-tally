@@ -10,6 +10,7 @@ import RolandV8HDConfiguration from "../mixer/rolandV8HD/RolandV8HDConfiguration
 import RolandV60HDConfiguration from "../mixer/rolandV60HD/RolandV60HDConfiguration"
 import TestConfiguration from "../mixer/test/TestConfiguration";
 import VmixConfiguration from "../mixer/vmix/VmixConfiguration";
+import type { WifiMode } from "../tally/CommandParser";
 import { DefaultTallyConfiguration } from "../tally/TallyConfiguration";
 import { AppConfiguration } from "./AppConfiguration";
 import { ChannelList } from "./MixerCommunicator";
@@ -44,6 +45,7 @@ export interface EventHandlersDataMap {
     'tally.logged': (data: {tally: Tally, log: Log}) => void
     'tally.wifi': (data: {tallyName: string, saved: boolean}) => void
     'tally.renamed': (data: {tallyName: string, newName: string, saved: boolean}) => void
+    'tally.wifimode': (data: {tallyName: string, mode: WifiMode, saved: boolean}) => void
     // a light's answer to the program the hub offered it over the network
     'tally.updated': (data: {tallyName: string, stamp: string, outcome: "saved" | "failed" | "done"}) => void
 }

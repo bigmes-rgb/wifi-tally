@@ -81,7 +81,7 @@ test("before the hub has said which lights there are, the dock does not claim th
   expect(screen.queryByTestId("dock-empty")).toBeNull()
   // the hub says: none yet
   lights()
-  expect(screen.getByTestId("dock-empty").textContent).toContain("Lights page")
+  expect(screen.getByTestId("dock-empty").textContent).toContain("Build one in the hub")
 })
 
 test("tile states, from the light and the switcher", () => {
@@ -308,4 +308,57 @@ test("the dock's theme keeps the hub's look (sentence-case buttons, outlined mes
   expect(overrides.MuiAlert.root.padding).toBe("2px 10px")
   expect(overrides.MuiAlert.standardError.border).toBeDefined()
   expect(overrides.MuiDialog.paper.borderRadius).toBe(14)
+})
+
+test("the ⚙ opens any page of the hub in the hub's own window, as do the switcher's name and the empty list's link", () => {
+  const opened: any[] = []
+  const focus = jest.fn()
+  const spy = jest.spyOn(window, "open").mockImplementation(((...args: any[]) => { opened.push(args); return { focus } }) as any)
+  try {
+    open()
+    hubSays()
+    act(() => { server.emitServerEvent('config.state.mixer', { mixerName: "atem", allowedMixers: ["atem"] }) })
+    lights()
+    fireEvent.click(screen.getByTestId("dockhub-open"))
+    // the hub's side bar, page for page
+    const menu = screen.getByTestId("dockhub-menu")
+    expect(Array.from(menu.querySelectorAll("[data-testid^=dockhub-]")).map(el => el.textContent))
+      .toEqual(["Lights", "Health", "Switcher & settings", "Build a light", "Flasher", "First-time setup", "Use in OBS"])
+    fireEvent.click(screen.getByTestId("dockhub-config"))
+    // one window, named, so a second page moves it rather than opening another; brought forward
+    expect(opened[0][0]).toBe("/config")
+    expect(opened[0][1]).toBe("acc-tally-hub")
+    expect(focus).toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId("dock-mixer"))
+    expect(opened[1].slice(0, 2)).toEqual(["/config", "acc-tally-hub"])
+    fireEvent.click(screen.getByTestId("dock-build-light"))
+    expect(opened[2].slice(0, 2)).toEqual(["/setup/light", "acc-tally-hub"])
+    // the dock itself stays the dock
+    expect(screen.getByTestId("dock")).toBeInTheDocument()
+  } finally {
+    spy.mockRestore()
+  }
+})
+
+test("each light's Wi-Fi signal shows as bars on its row while it is there; a weak one says it with the bars alone", () => {
+  open()
+  hubSays()
+  lights(light("Cam 1", "1"), light("Cam 2", "2"), light("Gone", "3", ConnectionState.DISCONNECTED))
+  act(() => {
+    server.emitServerEvent('health.state', [
+      { light: "Cam 1", status: "ok", headline: "Running well", incidents: [], lastHour: 0, rssi: -58, signal: "excellent" },
+      { light: "Cam 2", status: "watch", kind: "signal", headline: "Weak Wi-Fi signal (-81 dBm)", incidents: [], lastHour: 0, rssi: -81, signal: "weak", signalHistory: [-77, -84, -81] },
+      { light: "Gone", status: "ok", headline: "Running well", incidents: [], lastHour: 0, rssi: -60, signal: "excellent" },
+    ])
+  })
+  expect(screen.getByTestId("dock-Cam 1-signal").querySelector("svg")!.getAttribute("data-bars")).toBe("4")
+  expect(screen.getByTestId("dock-Cam 2-signal").querySelector("svg")!.getAttribute("data-bars")).toBe("1")
+  expect(screen.queryByTestId("health-badge-Cam 2")).toBeNull()
+  // an old reading is not shown for a light that is not there
+  expect(screen.queryByTestId("dock-Gone-signal")).toBeNull()
+  // its health has the last minutes as a line, and what helps
+  fireEvent.click(screen.getByTestId("dockmenu-open-Cam 2"))
+  fireEvent.click(screen.getByTestId("dockmenu-health"))
+  expect(screen.getByTestId("signal-trace").textContent).toContain("now -81 dBm · lowest -84 dBm")
+  expect(screen.getByTestId("signal-tips").textContent).toContain("-67 dBm or better")
 })

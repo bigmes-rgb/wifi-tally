@@ -224,3 +224,28 @@ test("Clear: what happened stays listed, but no longer raises a warning; a new d
   health.clear()
   expect(health.summary("Booth").status).toBe("ok")
 })
+
+test("each light keeps its signal of the last 10 minutes, oldest first, to watch it change as it is moved", () => {
+  const { health, at } = setUp()
+  health.report("Cam 1", 100, 24000, -80)
+  at(10000); health.report("Cam 1", 110, 24000, 0) // no signal to tell: not a reading
+  at(10000); health.report("Cam 1", 120, 24000, -72)
+  at(10000); health.report("Cam 1", 130, 24000, -64)
+  expect(health.summary("Cam 1").signalHistory).toEqual([-80, -72, -64])
+  // ten minutes on, the first reading has gone
+  at(10 * 60 * 1000 - 25000); health.report("Cam 1", 700, 24000, -60)
+  expect(health.summary("Cam 1").signalHistory).toEqual([-72, -64, -60])
+  // a light it has heard nothing from has none
+  expect(health.summary("Cam 2").signalHistory).toEqual([])
+})
+
+test("a light under a Wi-Fi mode test says the mode in use and the one asked for; a report without them is the usual mode", () => {
+  const { health } = setUp()
+  health.report("Cam 1", 100, 24000, -80, { inUse: "g", wanted: "g" })
+  expect(health.summary("Cam 1").wifiMode).toEqual({ inUse: "g", wanted: "g" })
+  // it could not join in 802.11b and went back
+  health.report("Cam 1", 110, 24000, -80, { inUse: "n", wanted: "b" })
+  expect(health.summary("Cam 1").wifiMode).toEqual({ inUse: "n", wanted: "b" })
+  health.report("Cam 1", 120, 24000, -80)
+  expect(health.summary("Cam 1").wifiMode).toBeUndefined()
+})
