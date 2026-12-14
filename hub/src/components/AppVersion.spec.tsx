@@ -1,7 +1,7 @@
 import React from 'react'
 import '@testing-library/jest-dom'
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import { AppVersion, DockVersion } from './AppVersion'
+import { AppVersion } from './AppVersion'
 import { socket } from '../hooks/useSocket'
 
 const server = socket as any
@@ -40,8 +40,16 @@ test("a copy that does not update itself still says its version, from the hub", 
   expect(screen.queryByTestId("app-version-dot")).toBeNull()
 })
 
-test("the dock shows the version small", () => {
-  render(<DockVersion />)
+test("the dock's bottom line says where the update stands all along, not only once it is ready", () => {
+  render(<AppVersion compact />)
   act(() => { server.emitServerEvent('app.update', { status: "current", current: "0.9.35" }) })
-  expect(screen.getByTestId("dock-version").textContent).toBe("v0.9.35")
+  expect(screen.getByTestId("app-version").textContent).toBe("v0.9.35")
+  expect(screen.getByTestId("app-version-dot").getAttribute("data-mark")).toBe("ok")
+  act(() => { server.emitServerEvent('app.update', { status: "downloading", current: "0.9.35", version: "0.9.36", percent: 40 }) })
+  expect(screen.getByTestId("app-version").textContent).toBe("v0.9.35 · downloading 40%")
+  act(() => { server.emitServerEvent('app.update', { status: "ready", current: "0.9.35", version: "0.9.36" }) })
+  expect(screen.getByTestId("app-version").textContent).toBe("v0.9.35 · update ready")
+  // and a click has the restart, as the hub's has
+  fireEvent.click(screen.getByTestId("app-version"))
+  expect(screen.getByTestId("app-version-restart")).toBeInTheDocument()
 })

@@ -5,6 +5,7 @@ import SystemUpdateAltIcon from '@material-ui/icons/SystemUpdateAlt'
 import React, { useEffect, useState } from 'react'
 import useAppUpdate from '../hooks/useAppUpdate'
 import { socket } from '../hooks/useSocket'
+import { BLUE } from './layout/palette'
 
 const useStyles = makeStyles(theme => ({
   alert: {
@@ -16,20 +17,27 @@ const useStyles = makeStyles(theme => ({
   restarting: { display: "flex", alignItems: "center", gap: theme.spacing(1), marginTop: theme.spacing(1) },
   // a dock is narrow: less margin around the dialog, so both buttons stay on one line
   dockPaper: { margin: theme.spacing(1.5), width: "calc(100% - 24px)" },
-  // in the dock: a line of its own under the top bar, like the line for things that need attention
+  // in the dock: a card under the top bar, made as the card for things that need attention is, in blue
   dockStrip: {
     display: "flex",
     alignItems: "center",
-    gap: theme.spacing(0.75),
-    padding: theme.spacing(0.5, 1),
+    gap: 8,
+    padding: "5px 6px 5px 9px",
+    borderRadius: 7,
     fontSize: "0.72rem",
     lineHeight: 1.3,
     cursor: "pointer",
     userSelect: "none",
-    background: theme.palette.info.dark,
-    color: theme.palette.getContrastText(theme.palette.info.dark),
-    "& span": { flexGrow: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+    outline: "none",
+    background: "rgba(91,141,239,0.16)",
+    border: "1px solid rgba(91,141,239,0.55)",
+    color: "#cfe0ff",
+    "& svg": { flexShrink: 0, color: BLUE },
+    "& span": { flexGrow: 1, minWidth: 0 },
+    "&:hover": { background: "rgba(91,141,239,0.24)" },
+    "&:focus-visible": { boxShadow: "0 0 0 2px " + BLUE },
   },
+  dockChevron: { opacity: 0.7 },
 }))
 
 // a restart that has not happened by then is reported, and the button works again
@@ -40,8 +48,8 @@ const WHAT_HAPPENS = "Restarting takes about 20 seconds. Meanwhile the lights sh
 const OR_LATER = "Leave it, and it installs itself the next time ACC Tally closes."
 
 // The desktop app has downloaded a newer version of itself. Nothing restarts on its own in the middle of a service:
-// the operator picks the moment. At the top of every page a notice; in the OBS dock (compact) a blue line under the
-// top bar that opens the same words in a dialog.
+// the operator picks the moment. At the top of every page a notice; in the OBS dock (compact) a blue card under the
+// top bar that opens the same words in a dialog. (Both docks and pages also say it by the version: see AppVersion.)
 function AppUpdateNotice({ compact }: { compact?: boolean }) {
   const classes = useStyles()
   const update = useAppUpdate()
@@ -74,10 +82,11 @@ function AppUpdateNotice({ compact }: { compact?: boolean }) {
 
   if (compact) {
     return <>
-      {!later && <div className={classes.dockStrip} role="button" onClick={() => setOpen(true)} data-testid="app-update-dock">
+      {!later && <div className={classes.dockStrip} role="button" tabIndex={0} onClick={() => setOpen(true)}
+        onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(true) } }} data-testid="app-update-dock">
         <SystemUpdateAltIcon fontSize="small" />
         <span>Update ready: ACC Tally {update.version}</span>
-        <ChevronRightIcon fontSize="small" />
+        <ChevronRightIcon fontSize="small" className={classes.dockChevron} />
       </div>}
       <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="xs" classes={{ paper: classes.dockPaper }} data-testid="app-update-dialog">
         <DialogTitle>{title}</DialogTitle>

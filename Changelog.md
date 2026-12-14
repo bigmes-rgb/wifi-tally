@@ -7,6 +7,10 @@ This is the `bigmes-rgb/wifi-tally` fork. Releases are published on this reposit
   switcher and settings, building a light, the flasher, the setup, using it in OBS) and opens the one you pick in a
   window of its own above OBS. One window: picking another page moves it there. The switcher's name at the top
   opens the switcher settings the same way, and so does "Build one" when there are no lights yet.
+* [CHANGE] The OBS dock says where ACC Tally's own update stands all the time, at the bottom left: a green dot when
+  it is up to date, "downloading 40%" while a new version comes in, and "update ready" in blue once it is in, which
+  a click turns into "Restart and update". The blue "Update ready" line under the top bar is a card like the dock's
+  others. In the hub's narrow side bar the version no longer runs out of its column.
 * [BUGFIX] Saving a light's new name or its settings sent them twice.
 * [CHANGE] The OBS dock lists each light on one line (its name, then its input in grey), about 30 px tall
   instead of 47, so a short dock shows every light; the count of lights on moved to the bottom line. Dialogs opened

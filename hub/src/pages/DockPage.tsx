@@ -11,7 +11,7 @@ import MoreVertIcon from '@material-ui/icons/MoreVert'
 import PhoneIphoneIcon from '@material-ui/icons/PhoneIphone'
 import React, { useEffect, useRef, useState } from 'react'
 import AppUpdateNotice from '../components/AppUpdateNotice'
-import { DockVersion } from '../components/AppVersion'
+import { AppVersion } from '../components/AppVersion'
 import AddPhoneButton from '../components/AddPhone'
 import Dimmer from '../components/Dimmer'
 import DockLogDialog from '../components/dock/DockLogDialog'
@@ -330,7 +330,7 @@ const useStyles = makeStyles(theme => ({
 
   foot: {
     display: "flex", alignItems: "center", gap: 8,
-    padding: "3px 10px",
+    padding: "2px 10px 2px 4px",
     minHeight: 22,
     borderTop: "1px solid " + line,
     fontSize: "0.62rem",
@@ -504,7 +504,7 @@ function DockPage() {
           </>}
     </div>
     <div className={classes.foot}>
-      <DockVersion />
+      <AppVersion compact />
       {rawTallies !== null && tallies.length > 0 && <span className={classes.count} data-testid="dock-count">{online} of {tallies.length} lights on</span>}
       <span className={classes.hint}>Click a light to flash it · ⋮ for more</span>
     </div>

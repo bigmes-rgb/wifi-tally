@@ -159,7 +159,8 @@ const useStyles = makeStyles(theme => ({
     paddingTop: 12,
     display: "flex",
     "& button": { marginLeft: 4, color: DM },
-    [RAIL]: { justifyContent: "center", "& button": { marginLeft: 0, fontSize: "0.62rem", padding: "4px 0", minWidth: 0 } },
+    // the icon rail has room for the dot and the version only; a click says the rest
+    [RAIL]: { justifyContent: "center", "& button": { marginLeft: 0, fontSize: "0.62rem", padding: "4px 0", minWidth: 0 }, "& .app-version-words": { display: "none" } },
   },
 
   main: {
