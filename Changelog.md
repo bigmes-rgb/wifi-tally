@@ -3,6 +3,11 @@
 This is the `bigmes-rgb/wifi-tally` fork. Releases are published on this repository's
 [Releases page](https://github.com/bigmes-rgb/wifi-tally/releases) instead of npmjs.com.
 
+* [CHANGE] The Health page, calmer: it says first whether the lights are all right (in green, or what needs a look
+  in amber with "What to do"), then lists each light on one row with how it is, its Wi-Fi, its drop-outs and how
+  long it has run. A row opens to the rest, set out in three parts: its Wi-Fi signal, the light, and what happened.
+  The tips for a better signal and the Wi-Fi mode test are one tap away instead of filling every card, and only the
+  latest few events show until "Show all". The dock's health window has the same layout.
 * [FEATURE] A Wi-Fi mode test for a light that keeps dropping off the Wi-Fi: its health (⋮ › Health, or the Health
   page) offers Normal (802.11n), Longer range (802.11g) and Longest range (802.11b). The ESP8266 sends the older,
   slower modes with more power, and a light needs little speed. The light restarts to switch. If it cannot join in

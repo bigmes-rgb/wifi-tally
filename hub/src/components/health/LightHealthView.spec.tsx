@@ -19,6 +19,10 @@ const sentModes = () => {
 test("a light with a weak signal offers the Wi-Fi mode test; choosing a mode sends it, and says how it went", () => {
   const sent = sentModes()
   const { rerender } = render(<LightHealthDetails health={weak} />)
+  // one line until opened
+  expect(screen.getByTestId("wifimode").textContent).toContain("Wi-Fi mode: Normal")
+  expect(screen.queryByTestId("wifimode-n")).toBeNull()
+  fireEvent.click(screen.getByTestId("wifimode-open"))
   expect(screen.getByTestId("wifimode-n")).toHaveAttribute("aria-pressed", "true")
   expect(screen.queryByTestId("wifimode-status")).toBeNull()
 
@@ -51,6 +55,7 @@ test("a light that could not join in the mode says it went back to Normal", () =
 test("a light too old for the test says so, and the mode can be tried again", () => {
   const sent = sentModes()
   render(<LightHealthDetails health={weak} />)
+  fireEvent.click(screen.getByTestId("wifimode-open"))
   fireEvent.click(screen.getByTestId("wifimode-b"))
   act(() => { server.emitServerEvent('tally.wifimode.result', { tallyName: "People", mode: "b", outcome: "failed", problem: "Its program is too old for this. Update the lights (Lights page, Update lights), then try again." }) })
   expect(screen.getByTestId("wifimode-status")).toHaveAttribute("data-tone", "warn")
@@ -80,4 +85,17 @@ test("a light under test keeps the control with a good signal, to set it back", 
   expect(sent).toEqual([])
   fireEvent.click(screen.getByTestId("wifimode-n"))
   expect(sent).toEqual([["People", "n"]])
+})
+
+test("a light's health in three parts, with the tips one tap away and the latest of what happened", () => {
+  const asked = (n: number) => ({ light: "People", at: n, cause: "asked", summary: `Restarted ${n}, as asked` })
+  render(<LightHealthDetails health={{ ...weak, incidents: [1, 2, 3, 4, 5, 6].map(asked) as any }} />)
+  expect(screen.getByTestId("health-callout").textContent).toContain("Weak Wi-Fi signal")
+  expect(screen.getByTestId("health-signal").textContent).toContain("-81 dBm")
+  expect(screen.getByTestId("signal-tips-open")).toHaveAttribute("aria-expanded", "false")
+  fireEvent.click(screen.getByTestId("signal-tips-open"))
+  expect(screen.getByTestId("signal-tips-open")).toHaveAttribute("aria-expanded", "true")
+  expect(screen.getAllByTestId("health-incident")).toHaveLength(4)
+  fireEvent.click(screen.getByTestId("health-incidents-all"))
+  expect(screen.getAllByTestId("health-incident")).toHaveLength(6)
 })

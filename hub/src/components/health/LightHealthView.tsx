@@ -1,5 +1,7 @@
-import { makeStyles, Tooltip, Typography } from '@material-ui/core'
+import { Button, Collapse, makeStyles, Tooltip, Typography } from '@material-ui/core'
 import BugReportIcon from '@material-ui/icons/BugReport'
+import CheckCircleIcon from '@material-ui/icons/CheckCircle'
+import ExpandMoreIcon from '@material-ui/icons/ExpandMore'
 import FlashOnIcon from '@material-ui/icons/FlashOn'
 import MemoryIcon from '@material-ui/icons/Memory'
 import SignalWifi1BarIcon from '@material-ui/icons/SignalWifi1Bar'
@@ -10,7 +12,7 @@ import { socket } from '../../hooks/useSocket'
 import type { WifiMode } from '../../tally/CommandParser'
 import type { Incident, LightHealthSummary } from '../../tally/LightHealth'
 import ChipLikeButton from '../ChipLikeButton'
-import { AIM, AMBER, GREEN, LN2, RED, TX } from '../layout/palette'
+import { AIM, AMBER, DM, GREEN, levelFill, levelLine, levelText, LN, LN2, RED, S2, TX } from '../layout/palette'
 
 const useStyles = makeStyles(theme => ({
   badge: { display: "inline-flex", flexShrink: 0, fontSize: "1rem" },
@@ -18,33 +20,42 @@ const useStyles = makeStyles(theme => ({
   watch: { color: theme.palette.warning.main },
   ok: { color: theme.palette.success.main },
   onColour: { color: "inherit", opacity: 0.95 },
-  bars: { display: "inline-block", verticalAlign: "middle" },
-  status: { display: "flex", alignItems: "flex-start", gap: theme.spacing(1) },
-  dot: { width: 10, height: 10, borderRadius: 5, flexShrink: 0, marginTop: 6 },
-  dotok: { background: theme.palette.success.main },
-  dotwatch: { background: theme.palette.warning.main },
-  dotproblem: { background: theme.palette.error.main },
+  bars: { display: "inline-block", verticalAlign: "middle", flexShrink: 0 },
+  // how it is: a tinted card with the one line and what to do
+  callout: { display: "flex", alignItems: "flex-start", gap: theme.spacing(1.25), padding: theme.spacing(1.25, 1.5), borderRadius: 10, border: "1px solid" },
+  calloutok: { background: levelFill(1), borderColor: levelLine(1), "& $calloutIcon": { color: levelText(1) } },
+  calloutwatch: { background: levelFill(2), borderColor: levelLine(2), "& $calloutIcon": { color: levelText(2) } },
+  calloutproblem: { background: levelFill(3), borderColor: levelLine(3), "& $calloutIcon": { color: levelText(3) } },
+  calloutIcon: { fontSize: "1.25rem", flexShrink: 0, display: "flex", marginTop: 1 },
   headline: { fontWeight: 600 },
-  advice: { color: theme.palette.text.secondary, marginTop: theme.spacing(0.5) },
-  facts: { display: "grid", gridTemplateColumns: "auto 1fr", gap: theme.spacing(0.5, 2), margin: theme.spacing(2, 0), alignItems: "start" },
-  factName: { color: theme.palette.text.secondary },
+  advice: { color: theme.palette.text.secondary, marginTop: theme.spacing(0.25) },
+  section: { marginTop: theme.spacing(2.5), "&:first-child": { marginTop: 0 } },
+  sectionTitle: { fontSize: "0.68rem", fontWeight: 700, letterSpacing: "0.09em", textTransform: "uppercase", color: DM, marginBottom: theme.spacing(1) },
+  signalNow: { display: "flex", alignItems: "center", gap: theme.spacing(1) },
+  signalDbm: { fontWeight: 600, fontSize: "1.05rem" },
+  signalWord: { color: DM, textTransform: "capitalize" },
+  stats: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(92px, 1fr))", gap: theme.spacing(1) },
+  stat: { padding: theme.spacing(1, 1.25), borderRadius: 8, background: S2 },
+  statValue: { fontWeight: 600, fontSize: "1.05rem", lineHeight: 1.3 },
+  statLabel: { color: DM, fontSize: "0.75rem" },
   events: { listStyle: "none", margin: 0, padding: 0 },
-  event: { padding: theme.spacing(0.75, 0), borderTop: "1px solid " + theme.palette.divider },
-  eventAsked: { opacity: 0.6 },
+  event: { padding: theme.spacing(0.75, 0), borderTop: "1px solid " + LN, "&:first-child": { borderTop: 0, paddingTop: 0 } },
+  eventAsked: { color: DM },
   eventAdvice: { color: theme.palette.text.secondary },
-  none: { color: theme.palette.text.secondary, fontStyle: "italic" },
-  signalLine: { display: "inline-flex", alignItems: "center", gap: theme.spacing(0.75) },
-  trace: { display: "block", width: "100%", maxWidth: 360, height: 44, marginTop: theme.spacing(0.75) },
+  none: { color: theme.palette.text.secondary },
+  trace: { display: "block", width: "100%", maxWidth: 420, height: 44, marginTop: theme.spacing(1) },
   traceWords: { color: theme.palette.text.secondary, display: "block", marginTop: theme.spacing(0.25) },
-  tips: { margin: theme.spacing(0, 0, 2), padding: theme.spacing(1.25, 1.5), borderRadius: 10, background: "rgba(255,179,71,0.08)", border: "1px solid rgba(255,179,71,0.35)" },
-  tipsTitle: { fontWeight: 600, marginBottom: theme.spacing(0.5) },
-  tipList: { margin: 0, paddingLeft: theme.spacing(2.25), "& li": { marginTop: theme.spacing(0.375) } },
-  mode: { margin: theme.spacing(0, 0, 2), padding: theme.spacing(1.25, 1.5), borderRadius: 10, border: "1px solid " + LN2 },
-  modeTitle: { display: "flex", alignItems: "center", gap: theme.spacing(1), fontWeight: 600, marginBottom: theme.spacing(0.5) },
-  modeTag: { fontSize: "0.72em", fontWeight: 600, letterSpacing: "0.04em", textTransform: "uppercase", color: AIM, border: `1px solid ${AIM}`, borderRadius: 4, padding: "0 5px", lineHeight: 1.5 },
-  modeIntro: { color: theme.palette.text.secondary },
+  // a quiet button that opens more below it
+  more: { padding: theme.spacing(0.25, 0.5), margin: theme.spacing(0.75, 0, 0, -0.5), minWidth: 0, fontWeight: 600, "& .MuiButton-endIcon": { marginLeft: 2, transition: "transform 150ms" } },
+  moreOpen: { "& .MuiButton-endIcon": { transform: "rotate(180deg)" } },
+  tipList: { margin: theme.spacing(0.5, 0, 0.75), paddingLeft: theme.spacing(2.25), "& li": { marginTop: theme.spacing(0.375) } },
+  mode: { marginTop: theme.spacing(1.5), paddingTop: theme.spacing(1.5), borderTop: "1px solid " + LN },
+  modeHead: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: theme.spacing(0.75, 1.5), justifyContent: "space-between" },
+  modeNow: { display: "flex", alignItems: "center", gap: theme.spacing(1) },
+  modeTag: { fontSize: "0.68em", fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: AIM, border: `1px solid ${AIM}`, borderRadius: 4, padding: "0 5px", lineHeight: 1.5 },
+  modeIntro: { color: theme.palette.text.secondary, marginTop: theme.spacing(1) },
   modeChoices: { display: "flex", flexWrap: "wrap", gap: theme.spacing(0.75), margin: theme.spacing(1, 0) },
-  modeStatus: { display: "block" },
+  modeStatus: { display: "block", marginTop: theme.spacing(0.75) },
   modeok: { color: theme.palette.text.secondary },
   modetesting: { color: AIM },
   modewarn: { color: AMBER },
@@ -112,18 +123,33 @@ export function SignalTrace({ history }: { history: number[] }) {
   </div>
 }
 
-// what helps a light that loses its Wi-Fi, in the order worth trying
+// the last minutes as a small line for a list row, in the colour of the signal now
+export function MiniTrace({ history, width = 64, height = 18, className }: { history: number[], width?: number, height?: number, className?: string }) {
+  if (history.length < 2) return null
+  const y = (dbm: number) => Math.round((Math.min(TOP, Math.max(BOTTOM, dbm)) - TOP) / (BOTTOM - TOP) * (height - 4) * 10) / 10 + 2
+  const x = (n: number) => Math.round(n / (history.length - 1) * (width - 2) * 10) / 10 + 1
+  const now = history[history.length - 1]
+  return <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className={className} aria-hidden data-testid="mini-trace">
+    <polyline points={history.map((d, n) => `${x(n)},${y(d)}`).join(" ")} fill="none" stroke={barColour(signalBars(now))} strokeWidth={1.5} strokeLinejoin="round" />
+  </svg>
+}
+
+// what helps a light that loses its Wi-Fi, in the order worth trying: one tap away, so it does not crowd the page
 export function SignalTips() {
   const classes = useStyles()
-  return <div className={classes.tips} data-testid="signal-tips">
-    <Typography variant="body2" className={classes.tipsTitle}>Finding it a better signal</Typography>
-    <Typography variant="body2" component="ul" className={classes.tipList}>
-      <li>Aim for -67 dBm or better (three or four bars). Below about -75 dBm it starts to drop out.</li>
-      <li>Lift it clear: low down, or behind a person, a camera body or a metal stand, it loses a lot.</li>
-      <li>Turn it: the Wi-Fi antenna is the wavy line at one end of the board. Point that end towards the access point.</li>
-      <li>Bring the Wi-Fi closer: an access point or extender near the cameras, with the same network name and password. The light picks the strongest one each time it connects.</li>
-    </Typography>
-    <Typography variant="caption" color="textSecondary" component="div">The reading updates every 10 seconds: move it, wait a moment, and watch the line.</Typography>
+  const [open, setOpen] = useState(false)
+  return <div data-testid="signal-tips">
+    <Button size="small" color="primary" className={[classes.more, open ? classes.moreOpen : ""].join(" ")} endIcon={<ExpandMoreIcon />}
+      onClick={() => setOpen(!open)} aria-expanded={open} data-testid="signal-tips-open">How to get it a better signal</Button>
+    <Collapse in={open}>
+      <Typography variant="body2" component="ul" className={classes.tipList}>
+        <li>Aim for -67 dBm or better (three or four bars). Below about -75 dBm it starts to drop out.</li>
+        <li>Lift it clear: low down, or behind a person, a camera body or a metal stand, it loses a lot.</li>
+        <li>Turn it: the Wi-Fi antenna is the wavy line at one end of the board. Point that end towards the access point.</li>
+        <li>Bring the Wi-Fi closer: an access point or extender near the cameras, with the same network name and password. The light picks the strongest one each time it connects.</li>
+      </Typography>
+      <Typography variant="caption" color="textSecondary" component="div">The reading updates every 10 seconds: move it, wait a moment, and watch the line.</Typography>
+    </Collapse>
   </div>
 }
 
@@ -159,6 +185,8 @@ export function WifiModeTest({ health }: { health: LightHealthSummary }) {
   const busy = result !== undefined && result.outcome !== "failed"
   // the one on its way, else the one asked for
   const selected = busy ? result!.mode : wanted
+  // one line until wanted: the choices show once opened, or while a test is on
+  const [open, setOpen] = useState(health.wifiMode !== undefined)
   const choose = (mode: WifiMode) => {
     if (busy || mode === selected) return
     setResult({ mode, outcome: "sending" })
@@ -184,13 +212,22 @@ export function WifiModeTest({ health }: { health: LightHealthSummary }) {
     tone = "warn"
     status = `It joins in 802.11${inUse}, though no test is set. Choose Normal to set it back.`
   }
+  const shown = open || result !== undefined
   return <div className={classes.mode} data-testid="wifimode">
-    <Typography variant="body2" component="div" className={classes.modeTitle}>Wi-Fi mode <span className={classes.modeTag}>Test</span></Typography>
-    <Typography variant="body2" className={classes.modeIntro}>Older, slower modes may reach further, and the light needs little speed. Switching restarts it: a few seconds dark, so not while it is on air. If it cannot join in a mode, it goes back to Normal by itself.</Typography>
-    <div className={classes.modeChoices} role="group" aria-label="Wi-Fi mode">
-      {MODES.map(m => <ChipLikeButton key={m.mode} selected={selected === m.mode} disabled={busy && selected !== m.mode} onClick={() => choose(m.mode)}
-        title={`802.11${m.mode}`} aria-pressed={selected === m.mode} data-testid={`wifimode-${m.mode}`}>{m.label}</ChipLikeButton>)}
+    <div className={classes.modeHead}>
+      <Typography variant="body2" component="div" className={classes.modeNow}>
+        <span>Wi-Fi mode: <b>{MODES.find(m => m.mode === selected)!.label}</b></span>
+        {(selected !== "n" || shown) && <span className={classes.modeTag}>Test</span>}
+      </Typography>
+      {!shown && <Button size="small" variant="outlined" onClick={() => setOpen(true)} data-testid="wifimode-open">Try a longer range</Button>}
     </div>
+    {shown && <>
+      <Typography variant="body2" className={classes.modeIntro}>Older, slower modes may reach further, and the light needs little speed. Switching restarts it: a few seconds dark, so not while it is on air. If it cannot join in a mode, it goes back to Normal by itself.</Typography>
+      <div className={classes.modeChoices} role="group" aria-label="Wi-Fi mode">
+        {MODES.map(m => <ChipLikeButton key={m.mode} selected={selected === m.mode} disabled={busy && selected !== m.mode} onClick={() => choose(m.mode)}
+          title={`802.11${m.mode}`} aria-pressed={selected === m.mode} data-testid={`wifimode-${m.mode}`}>{m.label}</ChipLikeButton>)}
+      </div>
+    </>}
     {status && <Typography variant="caption" className={[classes.modeStatus, classes[`mode${tone}`]].join(" ")} data-testid="wifimode-status" data-tone={tone}>{status}</Typography>}
   </div>
 }
@@ -203,50 +240,90 @@ export const durationWords = (s?: number) => {
   return `${h} h ${Math.round((s - h * 3600) / 60)} min`
 }
 
-// what happened to one light, newest first
+// what happened to one light, newest first: the latest few, the rest one tap away
+const FIRST_INCIDENTS = 4
 export function IncidentList({ incidents }: { incidents: Incident[] }) {
   const classes = useStyles()
+  const [all, setAll] = useState(false)
   if (incidents.length === 0) return <Typography variant="body2" className={classes.none}>Nothing happened since the hub started.</Typography>
-  return <ul className={classes.events}>
-    {incidents.map((i, n) => <li key={n} className={[classes.event, i.cause === "asked" || i.cause === "hub" ? classes.eventAsked : ""].join(" ")} data-testid="health-incident" data-cause={i.cause}>
+  const shown = all ? incidents : incidents.slice(0, FIRST_INCIDENTS)
+  return <>
+    <ul className={classes.events}>
+    {shown.map((i, n) => <li key={n} className={[classes.event, i.cause === "asked" || i.cause === "hub" ? classes.eventAsked : ""].join(" ")} data-testid="health-incident" data-cause={i.cause}>
       <Typography variant="body2">{i.summary}{i.cause === "asked" || i.cause === "hub" ? " (no fault of the light)" : ""}</Typography>
       {i.advice && i.cause !== "asked" && <Typography variant="caption" component="div" className={classes.eventAdvice}>{i.advice}</Typography>}
     </li>)}
-  </ul>
+    </ul>
+    {incidents.length > FIRST_INCIDENTS && <Button size="small" color="primary" className={[classes.more, all ? classes.moreOpen : ""].join(" ")} endIcon={<ExpandMoreIcon />}
+      onClick={() => setAll(!all)} aria-expanded={all} data-testid="health-incidents-all">{all ? "Show fewer" : `Show all ${incidents.length}`}</Button>}
+  </>
 }
 
-// One light's health: how it is, what to do, the facts behind it, and what happened.
-export function LightHealthDetails({ health }: { health: LightHealthSummary }) {
+const calloutIcon = (health: LightHealthSummary) => {
+  if (health.status === "ok") return CheckCircleIcon
+  const kind = health.kind
+  return kind && kind !== "asked" && kind !== "away" && kind !== "hub" ? icons[kind] : WifiOffIcon
+}
+
+// How it is and what to do, as one tinted card: green when it runs well, amber to watch, red for a problem
+export function HealthCallout({ health }: { health: LightHealthSummary }) {
   const classes = useStyles()
-  const signal = health.rssi !== undefined
-    ? <span className={classes.signalLine} data-testid="health-signal"><SignalBars rssi={health.rssi} /> {health.signal}, {health.rssi} dBm</span>
-    : <span className={classes.none}>Not known yet. The light says it after "Update lights".</span>
-  // tips when the signal is not good, or it lost the Wi-Fi lately
+  const Icon = calloutIcon(health)
+  return <div className={[classes.callout, classes[`callout${health.status}`]].join(" ")} data-testid="health-callout">
+    <span className={classes.calloutIcon}><Icon fontSize="inherit" /></span>
+    <div>
+      <Typography variant="body2" className={classes.headline} data-testid="health-headline">{health.headline}</Typography>
+      {health.advice && <Typography variant="body2" className={classes.advice} data-testid="health-advice">{health.advice}</Typography>}
+    </div>
+  </div>
+}
+
+function Stat({ value, label }: { value: React.ReactNode, label: string }) {
+  const classes = useStyles()
+  return <div className={classes.stat}>
+    <div className={classes.statValue}>{value}</div>
+    <div className={classes.statLabel}>{label}</div>
+  </div>
+}
+
+// One light's health, in three parts: its Wi-Fi (the signal now and over the last minutes, what helps, the mode
+// test), the light itself, and what happened. The tinted card on top says how it is and what to do; on the Health
+// page, where the light's row says it already, only when there is something to do (callout="trouble").
+export function LightHealthDetails({ health, callout = "always" }: { health: LightHealthSummary, callout?: "always" | "trouble" }) {
+  const classes = useStyles()
   const history = health.signalHistory || []
+  // a light that drops out is offered the tips and the Wi-Fi mode test; a fair signal the tips alone
   const dropsOut = health.signal === "weak" || (history.length > 0 && Math.min(...history) < -75) || health.incidents.some(i => i.cause === "wifi")
   const wifiTrouble = dropsOut || health.signal === "fair"
+  const showCallout = callout === "always" || health.status !== "ok"
+  const notYet = "–"
   return <div data-testid={`health-${health.light}`} data-status={health.status}>
-    <div className={classes.status}>
-      <span className={[classes.dot, classes[`dot${health.status}`]].join(" ")} />
-      <div>
-        <Typography className={classes.headline} data-testid="health-headline">{health.headline}</Typography>
-        {health.advice && <Typography variant="body2" className={classes.advice} data-testid="health-advice">{health.advice}</Typography>}
+    {showCallout && <div className={classes.section}><HealthCallout health={health} /></div>}
+    <div className={classes.section}>
+      <div className={classes.sectionTitle}>Wi-Fi signal</div>
+      {health.rssi !== undefined
+        ? <div className={classes.signalNow} data-testid="health-signal">
+          <SignalBars rssi={health.rssi} size={20} />
+          <span className={classes.signalDbm}>{health.rssi} dBm</span>
+          <span className={classes.signalWord}>{health.signal}</span>
+        </div>
+        : <Typography variant="body2" className={classes.none}>Not known yet. The light says it after "Update lights".</Typography>}
+      <SignalTrace history={history} />
+      {wifiTrouble && <SignalTips />}
+      {/* only a light that reports its health (its program in the flash) can take the test */}
+      {health.heap !== undefined && (dropsOut || health.wifiMode) && <WifiModeTest health={health} />}
+    </div>
+    <div className={classes.section}>
+      <div className={classes.sectionTitle}>The light</div>
+      <div className={classes.stats}>
+        <Stat value={durationWords(health.uptime) || notYet} label="Running for" />
+        <Stat value={health.lastHour === 0 ? "None" : health.lastHour} label="Drop-outs, last hour" />
+        <Stat value={health.heap !== undefined ? `${Math.round(health.heap / 1024)} KB` : notYet} label="Free memory" />
       </div>
     </div>
-    <div className={classes.facts}>
-      <Typography variant="body2" className={classes.factName}>Wi-Fi signal</Typography>
-      <Typography variant="body2" component="div">{signal}<SignalTrace history={history} /></Typography>
-      <Typography variant="body2" className={classes.factName}>Running for</Typography>
-      <Typography variant="body2">{durationWords(health.uptime) || <span className={classes.none}>not known yet</span>}</Typography>
-      <Typography variant="body2" className={classes.factName}>Free memory</Typography>
-      <Typography variant="body2">{health.heap !== undefined ? `${Math.round(health.heap / 1024)} KB` : <span className={classes.none}>not known yet</span>}</Typography>
-      <Typography variant="body2" className={classes.factName}>Last hour</Typography>
-      <Typography variant="body2">{health.lastHour === 0 ? "No drop-outs" : health.lastHour === 1 ? "1 drop-out" : `${health.lastHour} drop-outs`}</Typography>
+    <div className={classes.section}>
+      <div className={classes.sectionTitle}>What happened</div>
+      <IncidentList incidents={health.incidents} />
     </div>
-    {wifiTrouble && <SignalTips />}
-    {/* for a light that drops out, or one under test; only one that reports its health (its program in the flash) can take it */}
-    {health.heap !== undefined && (dropsOut || health.wifiMode) && <WifiModeTest health={health} />}
-    <Typography variant="subtitle2" gutterBottom>What happened</Typography>
-    <IncidentList incidents={health.incidents} />
   </div>
 }
