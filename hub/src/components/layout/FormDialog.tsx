@@ -31,14 +31,16 @@ type FormDialogProps = {
 } & DialogProps
 
 function FormDialog(props: FormDialogProps) {
-  const {label, onSubmit, onClose, isLoading} = props
+  // the form's own settings are not the dialog's: spread on it, the dialog would put them on the page, and its
+  // onSubmit would send the form a second time as the submit bubbles up from the form
+  const {label, onSubmit, onClose, isLoading, ...dialogProps} = props
   const testId = props["data-testid"]
   const theme = useTheme()
   const fullScreen = useMediaQuery(theme.breakpoints.down('xs'))
   const classes = useStyles()
 
   return (
-    <Dialog fullWidth={true} fullScreen={fullScreen} maxWidth="sm" scroll="body" {...props}>
+    <Dialog fullWidth={true} fullScreen={fullScreen} maxWidth="sm" scroll="body" {...dialogProps} onClose={onClose}>
       <form onSubmit={(e) => {
         e.preventDefault()
         onSubmit && onSubmit()

@@ -3,6 +3,11 @@
 This is the `bigmes-rgb/wifi-tally` fork. Releases are published on this repository's
 [Releases page](https://github.com/bigmes-rgb/wifi-tally/releases) instead of npmjs.com.
 
+* [FEATURE] The hub from the OBS dock: the ⚙ at the top of the dock lists the hub's pages (the lights, health,
+  switcher and settings, building a light, the flasher, the setup, using it in OBS) and opens the one you pick in a
+  window of its own above OBS. One window: picking another page moves it there. The switcher's name at the top
+  opens the switcher settings the same way, and so does "Build one" when there are no lights yet.
+* [BUGFIX] Saving a light's new name or its settings sent them twice.
 * [CHANGE] The OBS dock lists each light on one line (its name, then its input in grey), about 30 px tall
   instead of 47, so a short dock shows every light; the count of lights on moved to the bottom line. Dialogs opened
   from the dock (the pre-service check, rename, settings, log) keep the hub's look: sentence-case buttons and

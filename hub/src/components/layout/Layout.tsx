@@ -172,8 +172,9 @@ const useStyles = makeStyles(theme => ({
   },
 }))
 
-type NavItem = { to: string, label: string, icon: React.ElementType, testId: string, on: (path: string) => boolean }
-const NAV: (NavItem | string)[] = [
+export type NavItem = { to: string, label: string, icon: React.ElementType, testId: string, on: (path: string) => boolean }
+// the hub's pages, in groups; the OBS dock's ⚙ menu lists the same
+export const NAV: (NavItem | string)[] = [
   "Run",
   { to: "/", label: "Lights", icon: EmojiObjectsOutlinedIcon, testId: "nav-lights", on: p => p === "/" || p.startsWith("/tally/") },
   { to: "/health", label: "Health", icon: FavoriteBorderIcon, testId: "nav-health", on: p => p.startsWith("/health") },

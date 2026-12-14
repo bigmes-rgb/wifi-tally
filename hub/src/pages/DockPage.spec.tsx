@@ -81,7 +81,7 @@ test("before the hub has said which lights there are, the dock does not claim th
   expect(screen.queryByTestId("dock-empty")).toBeNull()
   // the hub says: none yet
   lights()
-  expect(screen.getByTestId("dock-empty").textContent).toContain("Lights page")
+  expect(screen.getByTestId("dock-empty").textContent).toContain("Build one in the hub")
 })
 
 test("tile states, from the light and the switcher", () => {
@@ -308,4 +308,34 @@ test("the dock's theme keeps the hub's look (sentence-case buttons, outlined mes
   expect(overrides.MuiAlert.root.padding).toBe("2px 10px")
   expect(overrides.MuiAlert.standardError.border).toBeDefined()
   expect(overrides.MuiDialog.paper.borderRadius).toBe(14)
+})
+
+test("the ⚙ opens any page of the hub in the hub's own window, as do the switcher's name and the empty list's link", () => {
+  const opened: any[] = []
+  const focus = jest.fn()
+  const spy = jest.spyOn(window, "open").mockImplementation(((...args: any[]) => { opened.push(args); return { focus } }) as any)
+  try {
+    open()
+    hubSays()
+    act(() => { server.emitServerEvent('config.state.mixer', { mixerName: "atem", allowedMixers: ["atem"] }) })
+    lights()
+    fireEvent.click(screen.getByTestId("dockhub-open"))
+    // the hub's side bar, page for page
+    const menu = screen.getByTestId("dockhub-menu")
+    expect(Array.from(menu.querySelectorAll("[data-testid^=dockhub-]")).map(el => el.textContent))
+      .toEqual(["Lights", "Health", "Switcher & settings", "Build a light", "Flasher", "First-time setup", "Use in OBS"])
+    fireEvent.click(screen.getByTestId("dockhub-config"))
+    // one window, named, so a second page moves it rather than opening another; brought forward
+    expect(opened[0][0]).toBe("/config")
+    expect(opened[0][1]).toBe("acc-tally-hub")
+    expect(focus).toHaveBeenCalled()
+    fireEvent.click(screen.getByTestId("dock-mixer"))
+    expect(opened[1].slice(0, 2)).toEqual(["/config", "acc-tally-hub"])
+    fireEvent.click(screen.getByTestId("dock-build-light"))
+    expect(opened[2].slice(0, 2)).toEqual(["/setup/light", "acc-tally-hub"])
+    // the dock itself stays the dock
+    expect(screen.getByTestId("dock")).toBeInTheDocument()
+  } finally {
+    spy.mockRestore()
+  }
 })

@@ -10,13 +10,13 @@ import WarningIcon from '@material-ui/icons/Warning'
 import MoreVertIcon from '@material-ui/icons/MoreVert'
 import PhoneIphoneIcon from '@material-ui/icons/PhoneIphone'
 import React, { useEffect, useRef, useState } from 'react'
-import { Link as RouterLink } from 'react-router-dom'
 import AppUpdateNotice from '../components/AppUpdateNotice'
 import { DockVersion } from '../components/AppVersion'
 import AddPhoneButton from '../components/AddPhone'
 import Dimmer from '../components/Dimmer'
 import DockLogDialog from '../components/dock/DockLogDialog'
 import DockHealthDialog from '../components/dock/DockHealthDialog'
+import DockHubMenu, { openHub } from '../components/dock/DockHubMenu'
 import { HealthBadge } from '../components/health/LightHealthView'
 import useLightHealth from '../hooks/useLightHealth'
 import DockTallyMenu, { DockMenuAnchor } from '../components/dock/DockTallyMenu'
@@ -155,6 +155,11 @@ const useStyles = makeStyles(theme => ({
     fontSize: "0.64rem", fontWeight: 600, letterSpacing: "0.02em",
     background: "rgba(255,255,255,0.06)", color: theme.palette.text.secondary,
     whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0,
+  },
+  mixerLink: {
+    cursor: "pointer", border: "none", fontFamily: "inherit", outline: "none",
+    "&:hover": { background: "rgba(255,255,255,0.12)", color: theme.palette.text.primary },
+    "&:focus-visible": { boxShadow: "0 0 0 2px " + theme.palette.info.main },
   },
   mixerDot: { width: 6, height: 6, borderRadius: 3, flexShrink: 0, background: GREEN },
   mixerDotOff: { background: RED },
@@ -310,6 +315,10 @@ const useStyles = makeStyles(theme => ({
     "&:hover": { opacity: 1, background: "rgba(255,255,255,0.08)" },
   },
 
+  hubLink: {
+    padding: 0, border: "none", background: "none", font: "inherit", color: theme.palette.info.light,
+    textDecoration: "underline", cursor: "pointer",
+  },
   empty: {
     margin: "auto",
     padding: theme.spacing(3, 2),
@@ -358,9 +367,9 @@ const tagFor = (state: TileState): string | null => {
 // The Tallies page made for a dock inside OBS: a narrow column or a wide strip, dark, readable from the booth at a
 // glance. A card when something needs attention, which opens the pre-service check; then one line per light in the
 // switcher's order, its name and input, with a stripe and a label for what it shows (LIVE, NEXT, offline…).
-// No page menu: the full page at / is for the desktop. Clicking a row flashes its light, to tell which is which;
-// its ⋮ (or a right-click) has the rest: input, rename, settings, log, health, remove. Adding lights stays on the
-// full page; a phone can be added from the top bar.
+// The ⚙ at the top opens any page of the hub (its settings, building a light…) in a window of its own, and so does the
+// switcher's name. Clicking a row flashes its light, to tell which is which; its ⋮ (or a right-click) has the rest:
+// input, rename, settings, log, health, remove. Adding lights stays in the hub; a phone can be added from the top bar.
 function DockPage() {
   const classes = useStyles()
   const rawTallies = useTallies()
@@ -427,10 +436,10 @@ function DockPage() {
         </Tooltip>
         <span className={classes.title}>ACC Tally</span>
       </div>
-      {isHubConnected && mixerWords && <Tooltip title={!hasSwitcher ? "No switcher chosen: the lights show blue" : switcherOn ? `Following the ${mixerWords} switcher` : `The ${mixerWords} switcher is not connected`}>
-        <span className={classes.mixer} data-testid="dock-mixer" data-connected={switcherOn && hasSwitcher}>
+      {isHubConnected && mixerWords && <Tooltip title={`${!hasSwitcher ? "No switcher chosen: the lights show blue" : switcherOn ? `Following the ${mixerWords} switcher` : `The ${mixerWords} switcher is not connected`}. Click for the switcher settings.`}>
+        <button type="button" className={[classes.mixer, classes.mixerLink].join(" ")} onClick={() => openHub("/config")} data-testid="dock-mixer" data-connected={switcherOn && hasSwitcher}>
           <span className={[classes.mixerDot, switcherOn && hasSwitcher ? "" : classes.mixerDotOff].join(" ")} />{mixerWords}
-        </span>
+        </button>
       </Tooltip>}
       <span className={classes.spacer} />
       <div className={classes.tools}>
@@ -440,6 +449,7 @@ function DockPage() {
           {checkStatus !== "ok" && <span className={classes.checkDot} style={{ background: checkStatus === "fail" ? RED : AMBER }} />}
         </span>
         <Dimmer compact className={classes.tool} />
+        <DockHubMenu className={classes.tool} />
       </div>
     </div>
     <div className={classes.body}>
@@ -458,11 +468,11 @@ function DockPage() {
         <Button size="small" variant="contained" className={classes.offButton} onClick={() => socket.emit('config.change.lightsOff', false)} data-testid="dock-off-turn-on">Turn on</Button>
       </div>}
       {setupState?.needed
-        ? <Typography className={classes.empty}>ACC Tally is not set up yet. <RouterLink to="/setup" style={{ color: "inherit" }}>Open the setup</RouterLink> on the hub computer.</Typography>
+        ? <Typography className={classes.empty}>ACC Tally is not set up yet. <button type="button" className={classes.hubLink} onClick={() => openHub("/setup")} data-testid="dock-open-setup">Open the setup</button> to start.</Typography>
         : rawTallies === null
           ? null
           : tallies.length === 0
-          ? <Typography className={classes.empty} data-testid="dock-empty">No lights yet. Build one on the hub's Lights page, or add a phone with the button at the top.</Typography>
+          ? <Typography className={classes.empty} data-testid="dock-empty">No lights yet. <button type="button" className={classes.hubLink} onClick={() => openHub("/setup/light")} data-testid="dock-build-light">Build one</button> in the hub, or add a phone with the button at the top.</Typography>
           : <>
             {/* lights switched off: the rows still follow the switcher, faded, since the lights themselves are dark */}
               <div className={[classes.list, lightsOff ? classes.listOff : ""].join(" ")} data-testid="dock-list" data-off={!!lightsOff}>
