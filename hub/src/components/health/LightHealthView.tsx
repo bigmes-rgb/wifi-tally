@@ -292,9 +292,9 @@ function Stat({ value, label }: { value: React.ReactNode, label: string }) {
 export function LightHealthDetails({ health, callout = "always" }: { health: LightHealthSummary, callout?: "always" | "trouble" }) {
   const classes = useStyles()
   const history = health.signalHistory || []
-  // a light that drops out is offered the tips and the Wi-Fi mode test; a fair signal the tips alone
-  const dropsOut = health.signal === "weak" || (history.length > 0 && Math.min(...history) < -75) || health.incidents.some(i => i.cause === "wifi")
-  const wifiTrouble = dropsOut || health.signal === "fair"
+  // the tips for a light whose signal is not good, or that lost its Wi-Fi lately
+  const wifiTrouble = health.signal === "fair" || health.signal === "weak" || (history.length > 0 && Math.min(...history) < -75)
+    || health.incidents.some(i => i.cause === "wifi")
   const showCallout = callout === "always" || health.status !== "ok"
   const notYet = "–"
   return <div data-testid={`health-${health.light}`} data-status={health.status}>
@@ -310,8 +310,9 @@ export function LightHealthDetails({ health, callout = "always" }: { health: Lig
         : <Typography variant="body2" className={classes.none}>Not known yet. The light says it after "Update lights".</Typography>}
       <SignalTrace history={history} />
       {wifiTrouble && <SignalTips />}
-      {/* only a light that reports its health (its program in the flash) can take the test */}
-      {health.heap !== undefined && (dropsOut || health.wifiMode) && <WifiModeTest health={health} />}
+      {/* always there, as one line, for every light that reports its health (its program in the flash): 0.9.45 showed
+          it only after a weak reading or a drop-out since the hub started, and it could not be found when wanted */}
+      {health.heap !== undefined && <WifiModeTest health={health} />}
     </div>
     <div className={classes.section}>
       <div className={classes.sectionTitle}>The light</div>

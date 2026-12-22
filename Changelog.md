@@ -3,6 +3,8 @@
 This is the `bigmes-rgb/wifi-tally` fork. Releases are published on this repository's
 [Releases page](https://github.com/bigmes-rgb/wifi-tally/releases) instead of npmjs.com.
 
+* [BUGFIX] The Wi-Fi mode test could not be found: it showed only for a light that had a weak reading or lost its
+  Wi-Fi since ACC Tally started. Every light's health now has "Wi-Fi mode: Normal · Try a longer range" as one line.
 * [CHANGE] The Health page, calmer: it says first whether the lights are all right (in green, or what needs a look
   in amber with "What to do"), then lists each light on one row with how it is, its Wi-Fi, its drop-outs and how
   long it has run. A row opens to the rest, set out in three parts: its Wi-Fi signal, the light, and what happened.

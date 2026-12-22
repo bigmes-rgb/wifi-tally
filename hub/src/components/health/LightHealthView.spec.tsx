@@ -65,13 +65,16 @@ test("a light too old for the test says so, and the mode can be tried again", ()
   expect(sent).toEqual([["People", "b"], ["People", "b"]])
 })
 
-test("the test stays out of the way of a light that does not drop out, and of one that does not report its health", () => {
+test("every light that reports its health has the Wi-Fi mode as one line, whatever its signal; one that does not report has none", () => {
   const { rerender } = render(<LightHealthDetails health={{ ...weak, status: "ok", kind: undefined, headline: "Running well", rssi: -55, signal: "excellent", signalHistory: [-55] }} />)
-  expect(screen.queryByTestId("wifimode")).toBeNull()
-  // a fair signal gets the tips, not the test
+  expect(screen.getByTestId("wifimode").textContent).toContain("Wi-Fi mode: Normal")
+  expect(screen.getByTestId("wifimode-open")).toBeInTheDocument()
+  expect(screen.queryByTestId("wifimode-n")).toBeNull()
+  // the tips only where the signal is not good
+  expect(screen.queryByTestId("signal-tips")).toBeNull()
   rerender(<LightHealthDetails health={{ ...weak, status: "ok", kind: undefined, headline: "Running well", rssi: -71, signal: "fair", signalHistory: [-70, -72] }} />)
   expect(screen.getByTestId("signal-tips")).toBeInTheDocument()
-  expect(screen.queryByTestId("wifimode")).toBeNull()
+  expect(screen.getByTestId("wifimode")).toBeInTheDocument()
   rerender(<LightHealthDetails health={{ ...weak, heap: undefined }} />)
   expect(screen.queryByTestId("wifimode")).toBeNull()
 })
