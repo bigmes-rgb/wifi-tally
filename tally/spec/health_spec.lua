@@ -13,7 +13,8 @@ local function board(opts)
     _G.resting = nil
     _G.MySettings = { name = function() return "Cam 1" end }
     _G.node = { heap = function() return 23456 end }
-    _G.wifi = { sta = { getrssi = function() return opts.rssi end }, getphymode = function() return opts.phymode or 3 end }
+    _G.wifi = { sta = { getrssi = function() return opts.rssi end }, getphymode = function() return opts.phymode or 3 end,
+        NONE_SLEEP = 0, MODEM_SLEEP = 2, sleeptype = function(t) opts.sleeptype = t end }
     _G.wifiModeWanted = opts.wanted
     _G.tmr = {
         ALARM_AUTO = "auto",
@@ -23,6 +24,13 @@ local function board(opts)
     local send, rest = dofile("src/my-health.lua")
     return { sent = sent, alarms = alarms, send = send, rest = rest, shown = shown, opts = opts }
 end
+
+describe("the light's radio", function()
+    it("stays awake, so a weak link does not miss the access point's beacons and the hub's messages", function()
+        local b = board({})
+        assert.are.equal(0, b.opts.sleeptype)
+    end)
+end)
 
 describe("the light's health report", function()
     it("goes to the hub every 10 seconds, with uptime, free memory and Wi-Fi signal", function()

@@ -9,6 +9,13 @@
 --- Loaded once by my-app.lua, only when the program runs from the flash, where its code takes no RAM.
 --- Returns the function that sends one report, and the one that checks whether to rest.
 
+-- The radio stays awake. Left to itself the ESP8266 sleeps between the access point's beacons ("modem sleep"); on a
+-- weak link it then misses beacons and messages, drops off the Wi-Fi ("BEACON_TIMEOUT") and shows the hub as lost.
+-- Awake it draws some 60 mA more, nothing beside its LEDs. Set here, not in my-wifi.lua: the start-up program has no
+-- bytes to spare (spec/memory_spec.lua), and every light updated over the network runs from the flash, where this
+-- module loads once before the light first joins the Wi-Fi.
+wifi.sleeptype(wifi.NONE_SLEEP)
+
 local send = function()
     if not MyTally:isReady() then return end
     -- a Wi-Fi mode under test (my-wifi-mode.lua): the one in use, then the one asked for. Left out otherwise.
