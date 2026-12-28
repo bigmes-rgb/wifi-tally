@@ -3,6 +3,9 @@
 This is the `bigmes-rgb/wifi-tally` fork. Releases are published on this repository's
 [Releases page](https://github.com/bigmes-rgb/wifi-tally/releases) instead of npmjs.com.
 
+* [CHANGE] The lights keep their Wi-Fi radio awake. The ESP8266 otherwise sleeps between the access point's beacons,
+  and on a weak link misses beacons and messages, drops off the Wi-Fi and blinks blue as if the hub had gone. Awake,
+  it draws about 60 mA more. Lights get it with "Update lights".
 * [BUGFIX] The Wi-Fi mode test could not be found: it showed only for a light that had a weak reading or lost its
   Wi-Fi since ACC Tally started. Every light's health now has "Wi-Fi mode: Normal · Try a longer range" as one line.
 * [CHANGE] The Health page, calmer: it says first whether the lights are all right (in green, or what needs a look
